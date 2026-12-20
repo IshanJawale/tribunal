@@ -1,9 +1,10 @@
 # Specification
 
-Version 0.1, 20 December 2026. Builds on [framing.md](framing.md).
+Version 1.0, 20 December 2026. Builds on [framing.md](framing.md).
 
-**Status: draft.** The agent drafted it from the course's case pack and definition of
-done. The owner has not yet approved it, and no reverse interview has been held.
+**Status: approved by the owner on 20 December 2026.** The agent drafted it from the
+course's case pack and definition of done. No reverse interview was held. Approval
+covers the text as written; section 8 lists what is still open.
 
 ## 1. Goal and reason
 
@@ -188,6 +189,6 @@ maps every role ID to a model name; a missing one raises `ValueError` before any
 | Question | Provisional answer | Who decides |
 |---|---|---|
 | Must the app accept any case? | It accepts any sheet whose case ID has profiles | Teacher, owner |
-| Show 2 rulings if the third judge fails? | Yes, marked incomplete (C12) | Owner |
+| Show 2 rulings if the third judge fails? | Yes, marked incomplete (C12) | Owner: approved |
 | Which models? | All 7 roles on one cheap model first, then compare | Owner |
 | Which host? | Open. It must allow a run of a few minutes | Owner |

@@ -30,3 +30,6 @@ covered by a criterion, except deployment, which comes later.
 
 **Not verified.** The owner has not approved the specification, and no reverse interview
 was held. Its open decisions are in section 8.
+
+**Later, 20 December 2026.** After turn 2, the owner approved the specification as
+written, as version 1.0. The case scope, the models and the host stay open.
