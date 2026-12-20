@@ -19,7 +19,8 @@ Each has an ID. Tests and audit records cite it.
 
 - **C1** A charge sheet missing any field of section 4.1, or holding a blank one, is
   rejected with a message that names the field.
-- **C2** The allowed verdicts are exactly `JUSTIFIED` and `NOT JUSTIFIED`.
+- **C2** The allowed verdicts are exactly `JUSTIFIED` and `NOT JUSTIFIED`, both in a
+  ruling and in the list a charge sheet carries.
 - **C3** A charge sheet whose case ID has no written profiles is rejected before any
   model is called.
 
@@ -117,8 +118,8 @@ or `None` for a judge), `profile` (text).
 
 `load_case(case_dir)` reads `charge_sheet.json`, `roles.json` and the profile files.
 `case_for(sheet, cases_dir)` pairs a submitted sheet with the profiles of its case ID.
-Both raise `CaseError` when something is missing, or when the case does not have 2
-defence advocates, 2 prosecution advocates and 3 judges.
+Both raise `CaseError` when something is missing or invalid, or when the case does not
+have 2 defence advocates, 2 prosecution advocates and 3 judges.
 
 Role IDs of TRB-JS-001: `jon-snow`, `tyrion-lannister`, `daenerys-targaryen`,
 `grey-worm`, `judge-a`, `judge-b`, `judge-c`.
