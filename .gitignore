@@ -1,0 +1,19 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Local data
+*.sqlite3
+*.db
+
+# Python
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Course material and private notes, not ours to publish
+docs/
+PROJECT_BRIEF.md
