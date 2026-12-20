@@ -1,0 +1,44 @@
+[
+  {
+    "id": "jon-snow",
+    "name": "Jon Snow",
+    "kind": "advocate",
+    "side": "defence"
+  },
+  {
+    "id": "tyrion-lannister",
+    "name": "Tyrion Lannister",
+    "kind": "advocate",
+    "side": "defence"
+  },
+  {
+    "id": "daenerys-targaryen",
+    "name": "Daenerys Targaryen",
+    "kind": "advocate",
+    "side": "prosecution"
+  },
+  {
+    "id": "grey-worm",
+    "name": "Grey Worm",
+    "kind": "advocate",
+    "side": "prosecution"
+  },
+  {
+    "id": "judge-a",
+    "name": "Judge A — Duty and Right",
+    "kind": "judge",
+    "side": null
+  },
+  {
+    "id": "judge-b",
+    "name": "Judge B — Harm and Liberty",
+    "kind": "judge",
+    "side": null
+  },
+  {
+    "id": "judge-c",
+    "name": "Judge C — Power and Responsibility",
+    "kind": "judge",
+    "side": null
+  }
+]

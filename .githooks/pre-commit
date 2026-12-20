@@ -1,0 +1,15 @@
+#!/bin/sh
+# The commit gate: cheapest check first. Any failure refuses the commit.
+set -e
+
+if git diff --cached --name-only | grep -E '(^|/)\.env($|\.)' | grep -v '\.env\.example$'; then
+    echo "gate: an environment file is staged" >&2
+    exit 1
+fi
+if git diff --cached -U0 | grep -E '^\+' | grep -qE 'sk-[A-Za-z0-9_-]{20,}|gh[pousr]_[A-Za-z0-9]{30,}'; then
+    echo "gate: something that looks like a secret is staged" >&2
+    exit 1
+fi
+
+uv run --quiet ruff check .
+uv run --quiet pytest -q
