@@ -1,5 +1,6 @@
 """The only way to reach a model. Every attempt leaves one row in the call log."""
 
+import asyncio
 import sqlite3
 import time
 from contextlib import closing
@@ -82,7 +83,7 @@ class ModelClient:
         api_key: str,
         log: CallLog,
         http: httpx.AsyncClient | None = None,
-        timeout_s: float = 60  # C22: 2 stages x 2 attempts fit in 5 minutes,
+        timeout_s: float = 120,  # C22: a call's whole wait, keep-alive bytes included
     ):
         self._api_key = api_key
         self._log = log
@@ -104,14 +105,16 @@ class ModelClient:
         model: str,
         messages: list[dict[str, str]],
         contract: type[T],
+        timeout_s: float | None = None,
     ) -> T:
         """Make one attempt. Retrying is the workflow's decision."""
+        limit = self._timeout_s if timeout_s is None else min(timeout_s, self._timeout_s)
         started = time.perf_counter()
         created_at = datetime.now(UTC)
         usage: dict = {}
         outcome = "network_error"
         try:
-            body = await self._post(model, messages)
+            body = await self._post(model, messages, limit)
             usage = _usage(body)
             answer = parse_output(_content(body), contract)
             outcome = "ok"
@@ -140,18 +143,21 @@ class ModelClient:
                 )
             )
 
-    async def _post(self, model: str, messages: list[dict[str, str]]) -> dict:
+    async def _post(
+        self, model: str, messages: list[dict[str, str]], limit: float
+    ) -> dict:
+        # httpx limits each wait between bytes, and OpenRouter sends a keep-alive
+        # byte every few seconds, so the whole call needs its own limit (C22).
         try:
-            response = await self._http.post(
-                OPENROUTER_URL,
-                headers={"Authorization": f"Bearer {self._api_key}"},
-                json={"model": model, "messages": messages},
-                timeout=self._timeout_s,
-            )
-        except httpx.TimeoutException:
-            raise ModelCallError(
-                "timeout", "The model did not answer in time"
-            ) from None
+            async with asyncio.timeout(limit):
+                response = await self._http.post(
+                    OPENROUTER_URL,
+                    headers={"Authorization": f"Bearer {self._api_key}"},
+                    json={"model": model, "messages": messages},
+                    timeout=limit,
+                )
+        except (TimeoutError, httpx.TimeoutException):
+            raise ModelCallError("timeout", "The model did not answer in time") from None
         except httpx.HTTPError:
             raise ModelCallError(
                 "network_error", "The model provider could not be reached"

@@ -121,7 +121,9 @@ def fake_client(advocate_payload, judge_payload):
         def attempts(self, role_id):
             return [c["attempt"] for c in self.calls if c["role_id"] == role_id]
 
-        async def call(self, *, run_id, role_id, attempt, model, messages, contract):
+        async def call(
+            self, *, run_id, role_id, attempt, model, messages, contract, timeout_s=None
+        ):
             self.calls.append(
                 dict(
                     run_id=run_id,
@@ -130,10 +132,15 @@ def fake_client(advocate_payload, judge_payload):
                     model=model,
                     messages=messages,
                     contract=contract,
+                    timeout_s=timeout_s,
                 )
             )
             self.events.append(("start", role_id))
-            await asyncio.sleep(self.delays.get(role_id, 0.01))
+            delay = self.delays.get(role_id, 0.01)
+            if timeout_s is not None and delay > timeout_s:  # as the real client (C22)
+                await asyncio.sleep(timeout_s)
+                raise ModelCallError("timeout", "The model did not answer in time")
+            await asyncio.sleep(delay)
             self.events.append(("end", role_id))
             if attempt <= self.failures.get(role_id, 0):
                 raise ModelCallError(self.outcome, f"{role_id} failed on purpose")

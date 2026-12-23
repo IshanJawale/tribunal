@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import time
 from collections.abc import Awaitable, Callable, Mapping
 from typing import Literal, Protocol
 from uuid import uuid4
@@ -18,6 +19,10 @@ from tribunal.contracts import (
 from tribunal.model_client import ModelCallError
 
 MAX_ATTEMPTS = 2
+RUN_TIME_LIMIT_S = 270  # C22: inside Vercel's 300 seconds, with room to finish
+MIN_ATTEMPT_S = 10  # C22: no attempt starts with less time than this left
+OUT_OF_TIME = "The hearing ran out of time before this seat could finish."
+
 
 SHARED_RULES = """\
 You take part in the Tribunal, which examines one decision from several sides.
@@ -59,6 +64,7 @@ class Client(Protocol):
         model: str,
         messages: list[dict[str, str]],
         contract: type[T],
+        timeout_s: float | None = None,
     ) -> T: ...
 
 
@@ -116,7 +122,9 @@ async def run_tribunal(
     models: Mapping[str, str],
     run_id: str | None = None,
     on_seat: Callable[[Seat], Awaitable[None]] | None = None,
+    time_limit_s: float = RUN_TIME_LIMIT_S,
 ) -> RunResult:
+    deadline = time.monotonic() + time_limit_s
     roles = [*case.advocates, *case.judges]
     if missing := [role.id for role in roles if not models.get(role.id)]:
         raise ValueError(f"No model is set for: {', '.join(missing)}")
@@ -132,7 +140,13 @@ async def run_tribunal(
         return await final(await attempts(role, messages, contract))
 
     async def attempts(role: Role, messages: list[dict[str, str]], contract) -> Seat:
+        failure = OUT_OF_TIME
         for attempt in range(1, MAX_ATTEMPTS + 1):
+            left = deadline - time.monotonic()
+            if left < MIN_ATTEMPT_S:
+                if attempt > 1:
+                    failure = f"{failure} No time was left to try again."
+                break
             try:
                 output = await client.call(
                     run_id=run_id,
@@ -141,6 +155,7 @@ async def run_tribunal(
                     model=models[role.id],
                     messages=messages,
                     contract=contract,
+                    timeout_s=left,
                 )
                 return _seat(role, "ok", output=output)
             except ModelCallError as error:
@@ -175,6 +190,4 @@ async def run_tribunal(
 
 
 def _seat(role: Role, status: str, **result) -> Seat:
-    return Seat(
-        role_id=role.id, name=role.name, side=role.side, status=status, **result
-    )
+    return Seat(role_id=role.id, name=role.name, side=role.side, status=status, **result)

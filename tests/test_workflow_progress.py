@@ -64,5 +64,5 @@ def test_c12_c19_a_failed_judge_seat_is_delivered(case_dir, fake_client):
     assert {s.role_id: s.status for s in seats}["judge-b"] == "failed"
 
 
-def test_c22_a_call_waits_at_most_60_seconds_by_default():
-    assert inspect.signature(ModelClient).parameters["timeout_s"].default == 60
+def test_c22_a_call_waits_at_most_120_seconds_by_default():
+    assert inspect.signature(ModelClient).parameters["timeout_s"].default == 120
