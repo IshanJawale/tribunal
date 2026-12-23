@@ -181,15 +181,18 @@ maps every role ID to a model name; a missing one raises `ValueError` before any
 `cost_usd`) and `total_cost_usd`. A token or cost figure is `None` when any call that
 makes it up did not report it (C15, C21).
 
-`settings_from_env(env, role_ids)` returns `Settings`: `api_key` and `models` (role ID
-to model). `TRIBUNAL_MODEL` sets every role, and `TRIBUNAL_MODEL_<ROLE>` overrides one,
+`settings_from_env(env, role_ids)` returns `Settings`: `api_key`, read from
+`OPENROUTER_API_KEY`, and `models` (role ID to model). `TRIBUNAL_MODEL` sets every role, and `TRIBUNAL_MODEL_<ROLE>` overrides one,
 for example `TRIBUNAL_MODEL_JUDGE_A`. It raises `NotConfigured`, naming what is missing,
 when the key or any role's model is absent (C23).
 
 ### 4.6 `tribunal.web`
 
 `create_app(cases_dir, connect)` returns the FastAPI app. `connect()` returns
-`(client, models)` or raises `NotConfigured`. Tests pass a fake.
+`(client, models)` or raises `NotConfigured`. Tests pass a fake. The budget comes from
+`client.calls_for_run(run_id)`, which `ModelClient` reads from its call log. A client
+without that method gives an empty budget. The app closes the client after each run
+if it has `aclose()`.
 
 - `GET /` is the page. It holds the default case's charge sheet.
 - `POST /api/runs` takes a charge sheet as JSON.
