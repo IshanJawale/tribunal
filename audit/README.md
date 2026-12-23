@@ -9,6 +9,7 @@ checked, so that a reader can reconstruct a decision months later.
 | [1](turn-01.md) | Turn the case into data, and set up the commit gate | none yet | `439577c` |
 | [2](turn-02.md) | Build the engine: contracts, model client, run workflow | C1 to C16 | `8bf531c` to `9a6ef6e` |
 | [3](turn-03.md) | The web interface, ready for Vercel | C17 to C24 | `09d4cfb` to `86fe2d3` |
+| [4](turn-04.md) | Several models, and the first real runs | C21, C22 | `55996a2` to `f1abfb7` |
 
 Each record covers the 7 parts of a turn: intent, specification, context, plan,
 execution, verification and the trail of commits. It also says what was **not**
