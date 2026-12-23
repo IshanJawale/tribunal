@@ -43,7 +43,8 @@ seconds. The old test checked only that the setting was 60, not that a call stop
 **Not verified**
 
 - **No hearing with several models has completed yet.** The free models refused calls or
-  were too slow. The models in `.env.example` are the refused ones from run 1.
+  were too slow. At the end of this turn, `.env.example`
+  still named the refused ones from run 1.
 - The cause of run 3's network errors is unknown. A replay of the same calls succeeded.
 - The app has not been deployed.
 - H1 to H3 still need a human reader. The saved runs can be used for that.
