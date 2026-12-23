@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Tribunal · {case_id}</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="masthead">
+  <p class="brand">The Tribunal</p>
+  <p class="case-id">Case {case_id}</p>
+</header>
+
+<main>
+  <section class="question" aria-labelledby="question-title">
+    <p class="eyebrow">The question</p>
+    <h1 id="question-title">{question}</h1>
+    <dl class="parties">
+      <div><dt>Defendant</dt><dd>{defendant}</dd></div>
+      <div><dt>Deceased</dt><dd>{deceased}</dd></div>
+    </dl>
+    <p class="act">{what_happened}</p>
+
+    <details>
+      <summary>Read the charge sheet</summary>
+      <h2>Agreed facts</h2><ol>{facts}</ol>
+      <h2>Open questions</h2><ul>{open_questions}</ul>
+      <h2>Rules for evidence</h2><ul>{rules}</ul>
+      <p class="note">{note}</p>
+      <p class="source">Source: {source}</p>
+    </details>
+
+    <details id="edit">
+      <summary>Edit the charge sheet</summary>
+      <p>The sheet is JSON in the agreed format. Change any field, then start the hearing.
+        The advocates and judges stay those written for this case.</p>
+      <label for="sheet">Charge sheet</label>
+      <textarea id="sheet" spellcheck="false" rows="18">{sheet_json}</textarea>
+    </details>
+
+    <div class="start">
+      <button id="start" type="button">Start the hearing</button>
+      <p class="hint">4 advocates argue, then 3 judges rule. It usually takes 1 to 3 minutes.</p>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="rulings-title">
+    <h2 id="rulings-title">The rulings</h2>
+    <p class="lede">Each judge ruled alone and saw no other ruling. They are not combined:
+      weighing them is yours.</p>
+    <div class="row three">{judges}</div>
+  </section>
+
+  <section aria-labelledby="arguments-title">
+    <h2 id="arguments-title">The arguments</h2>
+    <p class="lede">Each advocate argued alone, from the same charge sheet. The judges read all four.</p>
+    <div class="row two">
+      <div class="side"><h3 class="side-title">Defense</h3>{defence}</div>
+      <div class="side"><h3 class="side-title">Prosecution</h3>{prosecution}</div>
+    </div>
+  </section>
+
+  <section id="budget" aria-labelledby="budget-title" hidden>
+    <h2 id="budget-title">What this run cost</h2>
+    <table>
+      <thead><tr><th scope="col">Seat</th><th scope="col">Calls</th>
+        <th scope="col">Tokens in</th><th scope="col">Tokens out</th>
+        <th scope="col">Cost (USD)</th></tr></thead>
+      <tbody></tbody>
+      <tfoot><tr><th scope="row" colspan="4">Total</th><td id="total"></td></tr></tfoot>
+    </table>
+  </section>
+</main>
+
+<footer>
+  <p>Language models wrote the arguments and rulings. They can be wrong.
+    The case and the profiles come from the course's case pack.</p>
+</footer>
+</body>
+</html>
