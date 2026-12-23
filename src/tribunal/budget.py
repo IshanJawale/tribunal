@@ -9,6 +9,7 @@ from tribunal.model_client import CallRecord
 
 class RoleBudget(BaseModel):
     role_id: str
+    models: list[str]  # each model the role's calls used, once, in order of first use
     calls: int
     prompt_tokens: int | None  # None: at least one call did not report it
     completion_tokens: int | None
@@ -27,6 +28,7 @@ def budget(records: Iterable[CallRecord]) -> Budget:
     roles = [
         RoleBudget(
             role_id=role_id,
+            models=list(dict.fromkeys(c.model for c in calls)),
             calls=len(calls),
             prompt_tokens=_sum(c.prompt_tokens for c in calls),
             completion_tokens=_sum(c.completion_tokens for c in calls),

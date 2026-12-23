@@ -71,8 +71,10 @@ button:disabled { background: var(--muted); cursor: progress; }
 .body p, .body ol, .body ul { margin: 2px 0; }
 .body ol, .body ul { padding-left: 20px; }
 .failure { margin-top: 8px; color: var(--fail); }
-table { border-collapse: collapse; width: 100%; max-width: 760px; background: var(--card); font-variant-numeric: tabular-nums; }
+table { border-collapse: collapse; width: 100%; max-width: 960px; background: var(--card); font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
-td:not(:first-child), thead th:not(:first-child), #total { text-align: right; }
+td:nth-child(n+3), thead th:nth-child(n+3), #total { text-align: right; }
+td:nth-child(2) { font: 13px ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+#budget { overflow-x: auto; }
 footer { border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
 footer p { max-width: 1180px; margin: 0 auto; padding: 18px 20px; }

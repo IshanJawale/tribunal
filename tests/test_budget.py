@@ -91,3 +91,36 @@ def test_c21_failed_attempts_are_counted():
     assert result.roles[0].calls == 2
     assert result.roles[0].prompt_tokens == 20
     assert result.total_cost_usd == pytest.approx(0.5)
+
+
+def test_c21_each_role_names_the_models_its_calls_used_once_in_order():
+    """Written by the main agent from C21 and interface 4.5 (v1.1, 23 December)."""
+    from datetime import UTC, datetime
+
+    from tribunal.budget import budget
+    from tribunal.model_client import CallRecord
+
+    def call(role, model, attempt=1):
+        return CallRecord(
+            run_id="r",
+            role_id=role,
+            attempt=attempt,
+            model=model,
+            prompt_tokens=1,
+            completion_tokens=1,
+            cost_usd=0.0,
+            latency_ms=1,
+            outcome="ok",
+            created_at=datetime.now(UTC),
+        )
+
+    result = budget(
+        [
+            call("judge-a", "m/a"),
+            call("judge-a", "m/b", 2),
+            call("judge-a", "m/a", 3),
+            call("jon-snow", "m/c"),
+        ]
+    )
+    models = {r.role_id: r.models for r in result.roles}
+    assert models == {"judge-a": ["m/a", "m/b"], "jon-snow": ["m/c"]}
