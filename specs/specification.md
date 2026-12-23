@@ -251,6 +251,6 @@ if it has `aclose()`.
 |---|---|---|
 | Must the app accept any case? | It accepts any sheet whose case ID has profiles | Teacher, owner |
 | Show 2 rulings if the third judge fails? | Yes, marked incomplete (C12) | Owner: approved |
-| Which models? | The 4 advocates share one model, and each judge has its own, so the judges do not share one model's blind spots. All free models, read from OpenRouter's list on 23 December. To be compared with one model for all 7 roles | Owner: chosen 23 December |
+| Which models? | The 4 advocates share one model, and each judge has its own, so the judges do not share one model's blind spots. Paid models from 4 makers, because free ones refused calls or were too slow (audit/turn-04.md). The names are in `.env.example`. Not yet run | Owner: chosen 23 December |
 | Which host? | Vercel, free plan | Owner: chosen 23 December |
 | Keep a history of runs? | No. Vercel's disk is temporary, so the call log lasts as long as the server instance | Owner |
