@@ -9,9 +9,9 @@ The first case is TRB-JS-001: was Jon Snow justified in killing Daenerys Targary
 ## Status
 
 December 2026. The engine and the web page are built and tested: a run streams seat by
-seat into the page, and failures are shown as failures. A hearing with
-one real model in every seat has completed. Not yet done: a complete hearing with
-several models, and the deployment on Vercel. See [audit/turn-04.md](audit/turn-04.md).
+seat into the page, and failures are shown as failures. Three hearings with 4 paid
+models have completed, each in 78 to 160 seconds for 1 to 2 US cents. Not yet done: the
+deployment on Vercel. See [audit/turn-06.md](audit/turn-06.md).
 
 ## How a run works
 
@@ -40,7 +40,7 @@ which setting is missing.
    from `pyproject.toml` and loads `app.py`.
 2. Add the environment variables `OPENROUTER_API_KEY` and `TRIBUNAL_MODEL`. To give
    one role its own model, add `TRIBUNAL_MODEL_<ROLE>`, for example
-   `TRIBUNAL_MODEL_JUDGE_A`.
+   `TRIBUNAL_MODEL_JUDGE_A`. Vercel can import them all from a filled-in `.env`.
 3. Set a credit limit on the OpenRouter key. The page is public, and the limit of
    2 runs at once (`TRIBUNAL_MAX_RUNS`) holds only within one server instance.
 
