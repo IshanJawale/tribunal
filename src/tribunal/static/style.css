@@ -74,7 +74,14 @@ button:disabled { background: var(--muted); cursor: progress; }
 table { border-collapse: collapse; width: 100%; max-width: 960px; background: var(--card); font-variant-numeric: tabular-nums; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); }
 td:nth-child(n+3), thead th:nth-child(n+3), #total { text-align: right; }
-td:nth-child(2) { font: 13px ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
-#budget { overflow-x: auto; }
+tbody td:nth-child(2) { font: 13px ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
+@media (max-width: 600px) { /* one block per seat, each value beside its label */
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tbody tr { display: block; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+  tbody td { display: flex; justify-content: space-between; gap: 16px; padding: 3px 10px; border: 0; }
+  tbody td:first-child { font-weight: 600; }
+  tbody td:not(:first-child)::before { content: attr(data-label); color: var(--muted); font: 14px var(--sans); }
+  tfoot tr { display: flex; justify-content: space-between; }
+}
 footer { border-top: 1px solid var(--rule); color: var(--muted); font-size: 14px; }
 footer p { max-width: 1180px; margin: 0 auto; padding: 18px 20px; }

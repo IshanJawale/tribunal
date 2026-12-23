@@ -84,6 +84,8 @@ function showBudget(budget) {
     const name = seatEl(role.role_id)?.querySelector("h3")?.textContent || role.role_id;
     row.append(el("td", name), el("td", role.models.join(", ")), el("td", String(role.calls)), el("td", count(role.prompt_tokens)),
       el("td", count(role.completion_tokens)), el("td", money(role.cost_usd)));
+    const labels = document.querySelectorAll("#budget thead th");
+    [...row.children].forEach((cell, i) => { cell.dataset.label = labels[i].textContent; });
     rows.append(row);
   }
   $("#total").textContent = money(budget.total_cost_usd);
