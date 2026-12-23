@@ -31,7 +31,9 @@ log = logging.getLogger(__name__)
 Connect = Callable[[], tuple[Client, Mapping[str, str]]]
 
 
-def create_app(cases_dir: Path, connect: Connect) -> FastAPI:
+def create_app(cases_dir: Path, connect: Connect, max_runs: int | None = None) -> FastAPI:
+    limit = max_runs or int(os.environ.get("TRIBUNAL_MAX_RUNS") or 2)
+    running = 0
     app = FastAPI(title="The Tribunal", docs_url=None, redoc_url=None, openapi_url=None)
     default = load_case(cases_dir / DEFAULT_CASE)
     page = _page(default)
@@ -43,6 +45,7 @@ def create_app(cases_dir: Path, connect: Connect) -> FastAPI:
 
     @app.post("/api/runs")
     async def start_run(request: Request):
+        nonlocal running
         body = await request.body()
         if len(body) > MAX_SHEET_BYTES:
             return _refuse(422, "The charge sheet is too long.")
@@ -52,13 +55,23 @@ def create_app(cases_dir: Path, connect: Connect) -> FastAPI:
             return _refuse(422, _problems(error))
         except CaseError as error:
             return _refuse(422, str(error))
+        if running >= limit:
+            return _refuse(429, "The Tribunal is busy. Try again in a minute.")
         try:
             client, models = connect()
         except NotConfigured as error:
             return _refuse(503, f"The Tribunal is not configured. {error}")
-        return StreamingResponse(
-            _stream(case, client, models), media_type="application/x-ndjson"
-        )
+        running += 1
+
+        async def counted() -> AsyncIterator[str]:
+            nonlocal running
+            try:
+                async for line in _stream(case, client, models):
+                    yield line
+            finally:
+                running -= 1
+
+        return StreamingResponse(counted(), media_type="application/x-ndjson")
 
     return app
 
