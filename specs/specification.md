@@ -75,6 +75,9 @@ Each has an ID. Tests and audit records cite it.
   stages of 2 attempts take at most 4 minutes.
 - **C23** Without an API key or a model setting, the app says it is not configured,
   and no run starts.
+- **C24** One server instance runs at most `TRIBUNAL_MAX_RUNS` runs at a time (2 by
+  default). A run beyond that is refused with `429` and `{"error": ...}`, and no model
+  is called. The real limit on spending is the credit limit set on the key itself.
 
 ### Needs a person
 
@@ -197,7 +200,8 @@ if it has `aclose()`.
 - `GET /` is the page. It holds the default case's charge sheet.
 - `POST /api/runs` takes a charge sheet as JSON.
   - It answers `422` with `{"error": ...}` for an invalid sheet or a case with no
-    profiles (C18), and `503` with `{"error": ...}` when not configured (C23).
+    profiles (C18), `503` with `{"error": ...}` when not configured (C23), and `429`
+    with `{"error": ...}` when too many runs are under way (C24).
   - Otherwise it answers `200` and streams one JSON object per line:
     1. `{"event": "started", "run_id", "seats": [{"role_id", "name", "side", "kind"}]}`
     2. `{"event": "seat", "seat": Seat}`, once for each of the 7 seats
