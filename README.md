@@ -9,8 +9,9 @@ The first case is TRB-JS-001: was Jon Snow justified in killing Daenerys Targary
 ## Status
 
 December 2026. The engine and the web page are built and tested: a run streams seat by
-seat into the page, and failures are shown as failures. Not yet done: a run with real
-models, and the deployment on Vercel.
+seat into the page, and failures are shown as failures. A hearing with
+one real model in every seat has completed. Not yet done: a complete hearing with
+several models, and the deployment on Vercel. See [audit/turn-04.md](audit/turn-04.md).
 
 ## How a run works
 
@@ -43,8 +44,9 @@ which setting is missing.
 3. Set a credit limit on the OpenRouter key. The page is public, and the limit of
    2 runs at once (`TRIBUNAL_MAX_RUNS`) holds only within one server instance.
 
-A run must finish within Vercel's 5-minute limit, so each model call waits at most 60
-seconds. Vercel keeps no files, so past runs are not stored.
+A run must finish within Vercel's 5-minute limit, so it stops at 270 seconds, and each
+model call at 120. A seat that runs out of time is shown as failed. Free models are often
+refused or too slow for this. Vercel keeps no files, so past runs are not stored.
 
 ## Work on it
 
