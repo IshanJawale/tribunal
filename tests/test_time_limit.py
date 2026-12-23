@@ -25,6 +25,7 @@ ROLES = [
     "judge-c",
 ]
 ADVOCATES = ROLES[:4]
+ROUNDING = 1e-6  # (start + 270) - start can come out a hair above 270
 
 
 async def keep_alive_forever():
@@ -95,14 +96,16 @@ def test_c22_each_call_gets_the_time_the_run_has_left(cases_dir, fake_client):
     result = run(cases_dir, client, time_limit_s=270)
     assert result.status == "complete"
     limits = {c["role_id"]: c["timeout_s"] for c in client.calls}
-    assert all(0 < limit <= 270 for limit in limits.values())
-    assert max(limits[j] for j in ROLES[4:]) <= min(limits[a] for a in ADVOCATES)
+    assert all(0 < limit <= 270 + ROUNDING for limit in limits.values())
+    assert max(limits[j] for j in ROLES[4:]) <= (
+        min(limits[a] for a in ADVOCATES) + ROUNDING
+    )
 
 
 def test_c22_the_default_run_has_270_seconds(cases_dir, fake_client):
     client = fake_client()
     run(cases_dir, client)
-    assert all(260 < c["timeout_s"] <= 270 for c in client.calls)
+    assert all(260 < c["timeout_s"] <= 270 + ROUNDING for c in client.calls)
 
 
 def test_c22_no_attempt_starts_with_less_than_10_seconds_left(cases_dir, fake_client):
