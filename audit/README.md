@@ -12,6 +12,7 @@ checked, so that a reader can reconstruct a decision months later.
 | [4](turn-04.md) | Several models, and the first real runs | C21, C22 | `55996a2` to `f1abfb7` |
 | [5](turn-05.md) | Paid models chosen, and the page checked with real text | C21 | `add8b0b` to `07a5a76` |
 | [6](turn-06.md) | The first hearings with the paid models | C10, C21, C22, C24 | `2dd86ca` |
+| [7](turn-07.md) | The deployed app tested | C18, C19, C21, C24 | none, no code changed |
 
 Each record covers the 7 parts of a turn: intent, specification, context, plan,
 execution, verification and the trail of commits. It also says what was **not**
