@@ -82,7 +82,7 @@ class ModelClient:
         api_key: str,
         log: CallLog,
         http: httpx.AsyncClient | None = None,
-        timeout_s: float = 90,
+        timeout_s: float = 60  # C22: 2 stages x 2 attempts fit in 5 minutes,
     ):
         self._api_key = api_key
         self._log = log
