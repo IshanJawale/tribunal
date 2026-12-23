@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
 from typing import Literal, Protocol
 from uuid import uuid4
 
@@ -111,7 +111,11 @@ def _messages(role: Role, form: str, material: dict) -> list[dict[str, str]]:
 
 
 async def run_tribunal(
-    case: Case, client: Client, models: Mapping[str, str], run_id: str | None = None
+    case: Case,
+    client: Client,
+    models: Mapping[str, str],
+    run_id: str | None = None,
+    on_seat: Callable[[Seat], Awaitable[None]] | None = None,
 ) -> RunResult:
     roles = [*case.advocates, *case.judges]
     if missing := [role.id for role in roles if not models.get(role.id)]:
@@ -119,7 +123,15 @@ async def run_tribunal(
     run_id = run_id or uuid4().hex
     sheet = case.charge_sheet
 
+    async def final(seat: Seat) -> Seat:
+        if on_seat:
+            await on_seat(seat)
+        return seat
+
     async def seat(role: Role, messages: list[dict[str, str]], contract) -> Seat:
+        return await final(await attempts(role, messages, contract))
+
+    async def attempts(role: Role, messages: list[dict[str, str]], contract) -> Seat:
         for attempt in range(1, MAX_ATTEMPTS + 1):
             try:
                 output = await client.call(
@@ -139,7 +151,7 @@ async def run_tribunal(
         *(seat(r, advocate_messages(r, sheet), AdvocateArgument) for r in case.advocates)
     )
     if any(s.status == "failed" for s in advocates):
-        judges = [_seat(role, "not_run") for role in case.judges]
+        judges = [await final(_seat(role, "not_run")) for role in case.judges]
     else:
         arguments = [
             (role, s.output) for role, s in zip(case.advocates, advocates, strict=True)
