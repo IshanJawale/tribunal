@@ -1,0 +1,34 @@
+# Turn 8: a faster model for Judge C
+
+23 December 2026. Commits from `15b7e2c` to `7903326`, and the one that adds this record.
+
+**Intent.** Stop Judge C's seat from timing out, the fault found in turn 7.
+
+**Specification.** Section 8 records that the owner moved Judge C to another model. No
+criterion changed.
+
+**Context.** Turn 7's saved live hearing, and a test of Judge C's seat on 5 cheap models,
+2 calls each, with the arguments from an earlier hearing.
+
+| Model | Call 1 | Call 2 |
+|---|---|---|
+| `z-ai/glm-5.3-flash` (before) | 87 s | timed out at 120 s |
+| `google/gemini-3.1-flash-lite` | 3 s | 3 s |
+| `minimax/minimax-m3.1-flash` | 84 s | 6 s |
+| `qwen/qwen4-35b-a3b` | 19 s | 57 s |
+| `deepseek/deepseek-v4.1-flash-1214` | 50 s | 26 s |
+
+Every answer had the required form.
+
+**Decision.** The owner chose `google/gemini-3.1-flash-lite`: the only model that was fast
+both times, and a fifth maker, so the judges still share no model. Its rulings are shorter
+than the other judges' (about 350 words of output against 1,000 to 2,000).
+
+**Verification.** One real hearing, run locally ([saved](runs/2026-12-23-judge-c-gemini.ndjson)):
+complete in 36 seconds for $0.0087, every seat at the first attempt, Judge C in 3 seconds.
+
+**Not verified**
+
+- Vercel still uses the old model until its `TRIBUNAL_MODEL_JUDGE_C` setting is changed
+  and the app redeployed.
+- Whether the shorter rulings are good enough is for the human reading of H1 to H3.
