@@ -1,10 +1,12 @@
 # Specification
 
-Version 1.0, 20 December 2026. Builds on [framing.md](framing.md).
+Version 1.1, 23 December 2026. Builds on [framing.md](framing.md).
 
 **Status: approved by the owner on 20 December 2026.** The agent drafted it from the
 course's case pack and definition of done. No reverse interview was held. Approval
-covers the text as written; section 8 lists what is still open.
+covers the text as written; section 8 lists what is still open. Version 1.1 adds the
+interface and deployment criteria (C17 to C23), after the owner chose Vercel on 23
+December.
 
 ## 1. Goal and reason
 
@@ -57,6 +59,22 @@ Each has an ID. Tests and audit records cite it.
 - **C15** Tokens or cost that the provider did not report are stored as unknown, never
   as 0.
 - **C16** The API key never appears in a log, an error message or the repository.
+
+### Interface and deployment
+
+- **C17** Every text a model wrote reaches the page as text, never as markup.
+- **C18** A submitted sheet that fails C1 or C3 gets an error that names the problem,
+  and no model is called.
+- **C19** The page shows each seat as waiting, working, done or failed, and each
+  seat appears as soon as it is final.
+- **C20** The 3 rulings appear side by side with equal weight. The page shows nothing
+  that counts, ranks or combines them.
+- **C21** Each run shows its budget: tokens per role and the total cost. If any
+  call's cost is unknown, the total is shown as unknown, not as a partial sum.
+- **C22** A run fits Vercel's 5-minute limit: a call waits at most 60 seconds, so 2
+  stages of 2 attempts take at most 4 minutes.
+- **C23** Without an API key or a model setting, the app says it is not configured,
+  and no run starts.
 
 ### Needs a person
 
@@ -131,7 +149,7 @@ Role IDs of TRB-JS-001: `jon-snow`, `tyrion-lannister`, `daenerys-targaryen`,
 order: `run_id`, `role_id`, `attempt`, `model`, `prompt_tokens`, `completion_tokens`,
 `cost_usd`, `latency_ms`, `outcome`, `created_at`.
 
-`ModelClient(api_key, log, http=None, timeout_s=90)`, where `http` is an
+`ModelClient(api_key, log, http=None, timeout_s=60)`, where `http` is an
 `httpx.AsyncClient`. Its one method makes one attempt and writes one log row:
 
 ```python
@@ -147,14 +165,43 @@ success is logged as `ok`. `provider_error` is a 200 response with no usable ans
 `advocate_messages(role, sheet)` and `judge_messages(role, sheet, arguments)` return
 chat messages. `arguments` is a list of `(Role, AdvocateArgument)`.
 
-`await run_tribunal(case, client, models, run_id=None)` returns a `RunResult`. `models`
+`await run_tribunal(case, client, models, run_id=None, on_seat=None)` returns a
+`RunResult`. If `on_seat` is given, it is awaited once with each `Seat` as soon as that
+seat is final, including seats that end as `not_run`. `models`
 maps every role ID to a model name; a missing one raises `ValueError` before any call.
 
 `RunResult`: `run_id`, `case_id`, `status` (`complete`, `incomplete`, `failed`),
 `advocates`, `judges`. The last two are lists of `Seat`: `role_id`, `name`, `side`,
 `status` (`ok`, `failed`, `not_run`), `output` (or `None`), `failure` (or `None`).
 
-## 5. Interface design (built after the checkpoint)
+### 4.5 `tribunal.budget` and `tribunal.config`
+
+`budget(records)` takes the `CallRecord`s of one run and returns a `Budget`: `roles`
+(a list of `RoleBudget`: `role_id`, `calls`, `prompt_tokens`, `completion_tokens`,
+`cost_usd`) and `total_cost_usd`. A token or cost figure is `None` when any call that
+makes it up did not report it (C15, C21).
+
+`settings_from_env(env, role_ids)` returns `Settings`: `api_key` and `models` (role ID
+to model). `TRIBUNAL_MODEL` sets every role, and `TRIBUNAL_MODEL_<ROLE>` overrides one,
+for example `TRIBUNAL_MODEL_JUDGE_A`. It raises `NotConfigured`, naming what is missing,
+when the key or any role's model is absent (C23).
+
+### 4.6 `tribunal.web`
+
+`create_app(cases_dir, connect)` returns the FastAPI app. `connect()` returns
+`(client, models)` or raises `NotConfigured`. Tests pass a fake.
+
+- `GET /` is the page. It holds the default case's charge sheet.
+- `POST /api/runs` takes a charge sheet as JSON.
+  - It answers `422` with `{"error": ...}` for an invalid sheet or a case with no
+    profiles (C18), and `503` with `{"error": ...}` when not configured (C23).
+  - Otherwise it answers `200` and streams one JSON object per line:
+    1. `{"event": "started", "run_id", "seats": [{"role_id", "name", "side", "kind"}]}`
+    2. `{"event": "seat", "seat": Seat}`, once for each of the 7 seats
+    3. `{"event": "finished", "result": RunResult, "budget": Budget}`
+    4. or, if the run itself breaks, `{"event": "error", "error": ...}` in place of 3.
+
+## 5. Interface design
 
 - **User flow.** Read or edit the charge sheet, start the run, watch the seats fill,
   read the rulings, then open the arguments. Paths that go wrong: an invalid sheet, a
@@ -191,4 +238,5 @@ maps every role ID to a model name; a missing one raises `ValueError` before any
 | Must the app accept any case? | It accepts any sheet whose case ID has profiles | Teacher, owner |
 | Show 2 rulings if the third judge fails? | Yes, marked incomplete (C12) | Owner: approved |
 | Which models? | All 7 roles on one cheap model first, then compare | Owner |
-| Which host? | Open. It must allow a run of a few minutes | Owner |
+| Which host? | Vercel, free plan | Owner: chosen 23 December |
+| Keep a history of runs? | No. Vercel's disk is temporary, so the call log lasts as long as the server instance | Owner |
