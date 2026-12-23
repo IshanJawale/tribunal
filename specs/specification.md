@@ -70,10 +70,13 @@ Each has an ID. Tests and audit records cite it.
 - **C20** The 3 rulings appear side by side with equal weight. The page shows nothing
   that counts, ranks or combines them.
 - **C21** Each run shows its budget: the model, calls and tokens per role, and the
-  total cost. If any
-  call's cost is unknown, the total is shown as unknown, not as a partial sum.
-- **C22** A run fits Vercel's 5-minute limit: a call waits at most 60 seconds, so 2
-  stages of 2 attempts take at most 4 minutes.
+  total cost. If any call's cost is unknown, the total is shown as unknown, not as a
+  partial sum.
+- **C22** A run fits Vercel's 5-minute limit. The whole run has 270 seconds. A call
+  waits at most 120 seconds in all, including time in which the provider keeps the
+  connection open without an answer, and never longer than the run has left. A call cut
+  short fails as `timeout`. No attempt starts with less than 10 seconds left, and a seat
+  that ran out of time fails and says so.
 - **C23** Without an API key or a model setting, the app says it is not configured,
   and no run starts.
 - **C24** One server instance runs at most `TRIBUNAL_MAX_RUNS` runs at a time (2 by
@@ -153,12 +156,14 @@ Role IDs of TRB-JS-001: `jon-snow`, `tyrion-lannister`, `daenerys-targaryen`,
 order: `run_id`, `role_id`, `attempt`, `model`, `prompt_tokens`, `completion_tokens`,
 `cost_usd`, `latency_ms`, `outcome`, `created_at`.
 
-`ModelClient(api_key, log, http=None, timeout_s=60)`, where `http` is an
+`ModelClient(api_key, log, http=None, timeout_s=120)`, where `http` is an
 `httpx.AsyncClient`. Its one method makes one attempt and writes one log row:
 
 ```python
-await client.call(run_id=, role_id=, attempt=, model=, messages=, contract=)
+await client.call(run_id=, role_id=, attempt=, model=, messages=, contract=, timeout_s=None)
 ```
+
+The call waits at most the smaller of the two `timeout_s` values, in all (C22).
 
 It returns a validated contract or raises `ModelCallError`, whose `outcome` is one of
 `timeout`, `network_error`, `http_error`, `provider_error`, `empty`, `malformed`. A
@@ -169,8 +174,8 @@ success is logged as `ok`. `provider_error` is a 200 response with no usable ans
 `advocate_messages(role, sheet)` and `judge_messages(role, sheet, arguments)` return
 chat messages. `arguments` is a list of `(Role, AdvocateArgument)`.
 
-`await run_tribunal(case, client, models, run_id=None, on_seat=None)` returns a
-`RunResult`. If `on_seat` is given, it is awaited once with each `Seat` as soon as that
+`await run_tribunal(case, client, models, run_id=None, on_seat=None, time_limit_s=270)`
+returns a `RunResult`. Each call receives the time the run has left as `timeout_s`. If `on_seat` is given, it is awaited once with each `Seat` as soon as that
 seat is final, including seats that end as `not_run`. `models`
 maps every role ID to a model name; a missing one raises `ValueError` before any call.
 
