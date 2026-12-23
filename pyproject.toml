@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Four advocates argue, three judges rule alone, and the user decides."
 requires-python = ">=3.12"
 dependencies = [
+    "fastapi>=0.142",
     "httpx>=0.28",
     "pydantic>=2.13",
 ]
