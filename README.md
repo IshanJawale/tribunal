@@ -9,9 +9,10 @@ The first case is TRB-JS-001: was Jon Snow justified in killing Daenerys Targary
 ## Status
 
 December 2026. The engine and the web page are built and tested: a run streams seat by
-seat into the page, and failures are shown as failures. Three hearings with 4 paid
-models have completed, each in 78 to 160 seconds for 1 to 2 US cents. Not yet done: the
-deployment on Vercel. See [audit/turn-06.md](audit/turn-06.md).
+seat into the page, and failures are shown as failures. Real hearings with paid
+models from 5 makers have completed, and the app is live at
+https://tribunal-weld.vercel.app/, where a hearing takes about 30 seconds and costs
+under 1 US cent. See [audit/turn-08.md](audit/turn-08.md).
 
 ## How a run works
 

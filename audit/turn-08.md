@@ -27,8 +27,12 @@ than the other judges' (about 350 words of output against 1,000 to 2,000).
 **Verification.** One real hearing, run locally ([saved](runs/2026-12-23-judge-c-gemini.ndjson)):
 complete in 36 seconds for $0.0087, every seat at the first attempt, Judge C in 3 seconds.
 
+**After redeployment.** The owner changed `TRIBUNAL_MODEL_JUDGE_C` on Vercel and
+redeployed. Two live hearings, one from the command line
+([saved](runs/2026-12-23-live-vercel-gemini.ndjson)) and one through the page in Chrome,
+both completed in about 32 seconds for $0.009, every seat at the first attempt. The cost
+table named the new model, and the total was known.
+
 **Not verified**
 
-- Vercel still uses the old model until its `TRIBUNAL_MODEL_JUDGE_C` setting is changed
-  and the app redeployed.
 - Whether the shorter rulings are good enough is for the human reading of H1 to H3.
