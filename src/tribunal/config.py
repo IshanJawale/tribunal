@@ -19,13 +19,18 @@ def settings_from_env(env: Mapping[str, str], role_ids: Iterable[str]) -> Settin
         return (env.get(name) or "").strip()
 
     missing = [] if value("OPENROUTER_API_KEY") else ["OPENROUTER_API_KEY"]
-    models = {}
+    models, unset = {}, []
+    role_ids = list(role_ids)
     for role_id in role_ids:
         own = f"TRIBUNAL_MODEL_{role_id.upper().replace('-', '_')}"
         if model := value(own) or value("TRIBUNAL_MODEL"):
             models[role_id] = model
         else:
-            missing.append(f"{own} or TRIBUNAL_MODEL")
+            unset.append(own)
+    if len(unset) == len(role_ids):
+        missing.append("TRIBUNAL_MODEL")  # one setting covers every role
+    elif unset:
+        missing.append(f"TRIBUNAL_MODEL or {', '.join(unset)}")
     if missing:
         raise NotConfigured(f"Missing settings: {', '.join(missing)}")
     return Settings(api_key=value("OPENROUTER_API_KEY"), models=models)
