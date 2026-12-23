@@ -69,7 +69,8 @@ Each has an ID. Tests and audit records cite it.
   seat appears as soon as it is final.
 - **C20** The 3 rulings appear side by side with equal weight. The page shows nothing
   that counts, ranks or combines them.
-- **C21** Each run shows its budget: tokens per role and the total cost. If any
+- **C21** Each run shows its budget: the model, calls and tokens per role, and the
+  total cost. If any
   call's cost is unknown, the total is shown as unknown, not as a partial sum.
 - **C22** A run fits Vercel's 5-minute limit: a call waits at most 60 seconds, so 2
   stages of 2 attempts take at most 4 minutes.
@@ -180,8 +181,9 @@ maps every role ID to a model name; a missing one raises `ValueError` before any
 ### 4.5 `tribunal.budget` and `tribunal.config`
 
 `budget(records)` takes the `CallRecord`s of one run and returns a `Budget`: `roles`
-(a list of `RoleBudget`: `role_id`, `calls`, `prompt_tokens`, `completion_tokens`,
-`cost_usd`) and `total_cost_usd`. A token or cost figure is `None` when any call that
+(a list of `RoleBudget`: `role_id`, `models`, `calls`, `prompt_tokens`,
+`completion_tokens`, `cost_usd`) and `total_cost_usd`. `models` lists each model the
+role's calls used, once, in the order first used. A token or cost figure is `None` when any call that
 makes it up did not report it (C15, C21).
 
 `settings_from_env(env, role_ids)` returns `Settings`: `api_key`, read from
@@ -244,6 +246,6 @@ if it has `aclose()`.
 |---|---|---|
 | Must the app accept any case? | It accepts any sheet whose case ID has profiles | Teacher, owner |
 | Show 2 rulings if the third judge fails? | Yes, marked incomplete (C12) | Owner: approved |
-| Which models? | All 7 roles on one cheap model first, then compare | Owner |
+| Which models? | The 4 advocates share one model, and each judge has its own, so the judges do not share one model's blind spots. All free models, read from OpenRouter's list on 23 December. To be compared with one model for all 7 roles | Owner: chosen 23 December |
 | Which host? | Vercel, free plan | Owner: chosen 23 December |
 | Keep a history of runs? | No. Vercel's disk is temporary, so the call log lasts as long as the server instance | Owner |
