@@ -89,6 +89,12 @@ class ModelClient:
         self._http = http or httpx.AsyncClient()
         self._timeout_s = timeout_s
 
+    def calls_for_run(self, run_id: str) -> list[CallRecord]:
+        return self._log.calls_for_run(run_id)
+
+    async def aclose(self) -> None:
+        await self._http.aclose()
+
     async def call[T: BaseModel](
         self,
         *,
