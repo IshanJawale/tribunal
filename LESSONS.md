@@ -10,3 +10,7 @@ Each entry is a rule that a correction taught us. Read before starting a task.
   its picture before any streamed data arrived. (Turn 3.)
 - **Check a limit before taking the thing it protects.** The first run limit connected
   to the model provider and only then refused the run. (Turn 3.)
+- **Test that a limit stops something, not that the setting has a value.** The 60-second
+  limit had a passing test and never applied to a real call. (Turn 4.)
+- **Call the real provider before choosing models.** Being on the free list did not mean
+  a model would answer. (Turn 4.)
