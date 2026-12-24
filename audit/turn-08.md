@@ -18,11 +18,11 @@ criterion changed.
 | `qwen/qwen4-35b-a3b` | 19 s | 57 s |
 | `deepseek/deepseek-v4.1-flash-1214` | 50 s | 26 s |
 
-Every answer had the required form.
+Every answer that arrived had the required form.
 
 **Decision.** The owner chose `google/gemini-3.1-flash-lite`: the only model that was fast
-both times, and a fifth maker, so the judges still share no model. Its rulings are shorter
-than the other judges' (about 350 words of output against 1,000 to 2,000).
+both times, and from a maker no other seat uses. Its rulings are shorter than the other
+judges': about 250 words against 420 to 550 in the 2 saved hearings that use it.
 
 **Verification.** One real hearing, run locally ([saved](runs/2026-12-23-judge-c-gemini.ndjson)):
 complete in 36 seconds for $0.0087, every seat at the first attempt, Judge C in 3 seconds.
@@ -30,9 +30,13 @@ complete in 36 seconds for $0.0087, every seat at the first attempt, Judge C in 
 **After redeployment.** The owner changed `TRIBUNAL_MODEL_JUDGE_C` on Vercel and
 redeployed. Two live hearings, one from the command line
 ([saved](runs/2026-12-23-live-vercel-gemini.ndjson)) and one through the page in Chrome,
-both completed in about 32 seconds for $0.009, every seat at the first attempt. The cost
+both completed for $0.009, every seat at the first attempt. The first took 32 seconds. The
+second was not timed, but had finished when checked after 40. The cost
 table named the new model, and the total was known.
 
 **Not verified**
 
 - Whether the shorter rulings are good enough is for the human reading of H1 to H3.
+
+*Corrected on 24 December: the lengths were token counts given as words, and the second
+live hearing had been given a time that was not measured.*
