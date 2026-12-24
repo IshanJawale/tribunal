@@ -39,7 +39,8 @@ Each has an ID. Tests and audit records cite it.
 ### Output format
 
 - **C7** An advocate's output has a position, exactly 3 points, the strongest point
-  against with an answer, a doubt, and a closing of at most 120 words.
+  against with an answer, a doubt, and a closing of at most 120 words. Models count
+  words badly, so the message asks for about 90.
 - **C8** A judge's output has one allowed verdict, a main principle, at least 2
   reasons, the strongest objection with an answer, and a doubt.
 - **C9** Anything else is malformed. The code never repairs it or infers a verdict.
