@@ -11,7 +11,7 @@ The first case is TRB-JS-001: was Jon Snow justified in killing Daenerys Targary
 December 2026. The engine and the web page are built and tested: a run streams seat by
 seat into the page, and failures are shown as failures. Real hearings with paid
 models have completed, and the app is live at https://tribunal-weld.vercel.app/. The
-latest turn is [audit/turn-09.md](audit/turn-09.md).
+latest turn is [audit/turn-10.md](audit/turn-10.md).
 
 ## Two versions
 
