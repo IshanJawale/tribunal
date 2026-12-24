@@ -46,7 +46,8 @@ case pack, ignoring punctuation and case.
 
 - [AGENTS.md](../AGENTS.md) had not been updated since 20 December. Fixed in this turn.
 - The reviewer's check of 22 December failed "The work is spread over time", with 8
-  commits on 1 day. There are now commits on 3 days. The check has not been run again.
+  commits on 1 day. Run again on 24 December at 12:33, all 6 checks passed, with 55 commits on
+  3 days.
 - The course rules name OpenCode. This project used Claude Code.
 
 **Not verified**
