@@ -1,12 +1,13 @@
 # Specification
 
-Version 1.1, 23 December 2026. Builds on [framing.md](framing.md).
+Version 1.2, 24 December 2026. Builds on [framing.md](framing.md).
 
 **Status: approved by the owner on 20 December 2026.** The agent drafted it from the
 course's case pack and definition of done. No reverse interview was held. Approval
 covers the text as written; section 8 lists what is still open. Version 1.1 adds the
 interface and deployment criteria (C17 to C23), after the owner chose Vercel on 23
-December.
+December. Version 1.2 adds the 2 versions the teacher asked for on 24 December (C25 to
+C27), and moves the choice of models from the environment to `models.json` (C23).
 
 ## 1. Goal and reason
 
@@ -77,11 +78,21 @@ Each has an ID. Tests and audit records cite it.
   connection open without an answer, and never longer than the run has left. A call cut
   short fails as `timeout`. No attempt starts with less than 10 seconds left, and a seat
   that ran out of time fails and says so.
-- **C23** Without an API key or a model setting, the app says it is not configured,
-  and no run starts.
+- **C23** Without an API key, the app says it is not configured, and no run starts.
 - **C24** One server instance runs at most `TRIBUNAL_MAX_RUNS` runs at a time (2 by
   default). A run beyond that is refused with `429` and `{"error": ...}`, and no model
   is called. The real limit on spending is the credit limit set on the key itself.
+
+### Two versions
+
+- **C25** The user chooses a version before each run. In version 1 the same model plays
+  all 7 seats. In version 2 each seat is played by a different model. The case, the
+  profiles, the messages, the output formats and the limits are the same in both.
+- **C26** `models.json` is the only place that names models. If it leaves a seat without a
+  model, or version 2 uses one model twice, the app does not start.
+- **C27** The page names both versions and their models before a run. A run states its
+  version and names the model in each seat, and keeps saying so if the user then selects
+  the other version.
 
 ### Needs a person
 
@@ -191,38 +202,45 @@ maps every role ID to a model name; a missing one raises `ValueError` before any
 role's calls used, once, in the order first used. A token or cost figure is `None` when any call that
 makes it up did not report it (C15, C21).
 
-`settings_from_env(env, role_ids)` returns `Settings`: `api_key`, read from
-`OPENROUTER_API_KEY`, and `models` (role ID to model). `TRIBUNAL_MODEL` sets every role, and `TRIBUNAL_MODEL_<ROLE>` overrides one,
-for example `TRIBUNAL_MODEL_JUDGE_A`. It raises `NotConfigured`, naming what is missing,
-when the key or any role's model is absent (C23).
+`api_key_from_env(env)` returns `OPENROUTER_API_KEY`, or raises `NotConfigured`, naming
+it, when it is absent or blank (C23).
+
+`load_versions(path, role_ids)` reads `models.json` and returns `{1: {role: model}, 2:
+{role: model}}`. The file has `version_1`, one model name, and `version_2`, a model name
+for each role ID. It raises `ValueError`, naming the problem, when a name is blank, when
+version 2 misses a role or has an unknown one, or when version 2 repeats a model (C26). A
+variant such as `:free` is still the same model.
 
 ### 4.6 `tribunal.web`
 
-`create_app(cases_dir, connect)` returns the FastAPI app. `connect()` returns
-`(client, models)` or raises `NotConfigured`. Tests pass a fake. The budget comes from
+`create_app(cases_dir, connect, versions)` returns the FastAPI app. `connect()` returns a
+client or raises `NotConfigured`. Tests pass a fake. `versions` comes from
+`load_versions`. The budget comes from
 `client.calls_for_run(run_id)`, which `ModelClient` reads from its call log. A client
 without that method gives an empty budget. The app closes the client after each run
 if it has `aclose()`.
 
 - `GET /` is the page. It holds the default case's charge sheet.
-- `POST /api/runs` takes a charge sheet as JSON.
-  - It answers `422` with `{"error": ...}` for an invalid sheet or a case with no
-    profiles (C18), `503` with `{"error": ...}` when not configured (C23), and `429`
+- `POST /api/runs?version=1` or `?version=2` takes a charge sheet as JSON.
+  - It answers `422` with `{"error": ...}` for an invalid sheet, a case with no
+    profiles (C18), or a version that is missing or unknown (C25), `503` with `{"error": ...}` when not configured (C23), and `429`
     with `{"error": ...}` when too many runs are under way (C24).
   - Otherwise it answers `200` and streams one JSON object per line:
-    1. `{"event": "started", "run_id", "seats": [{"role_id", "name", "side", "kind"}]}`
+    1. `{"event": "started", "run_id", "version", "seats": [{"role_id", "name", "side",
+       "kind", "model"}]}`
     2. `{"event": "seat", "seat": Seat}`, once for each of the 7 seats
     3. `{"event": "finished", "result": RunResult, "budget": Budget}`
     4. or, if the run itself breaks, `{"event": "error", "error": ...}` in place of 3.
 
 ## 5. Interface design
 
-- **User flow.** Read or edit the charge sheet, start the run, watch the seats fill,
+- **User flow.** Read or edit the charge sheet, choose a version, start the run, watch the seats fill,
   read the rulings, then open the arguments. Paths that go wrong: an invalid sheet, a
   failed advocate, a failed judge, a page reopened during a run.
 - **Hierarchy.** First the question, then the 3 verdicts side by side with equal weight
   and their reasons, then the 4 arguments grouped by side, then the cost of the run.
-- **Interaction.** One action on each screen: start a run. Nothing else is needed.
+- **Interaction.** One choice, the version, and one action: start a run. The page shows
+  one run at a time.
 - **Feedback.** Each seat shows waiting, working, done or failed. A failed seat states
   why in the place where its verdict would be, and looks unlike a verdict.
 
@@ -251,6 +269,6 @@ if it has `aclose()`.
 |---|---|---|
 | Must the app accept any case? | It accepts any sheet whose case ID has profiles | Teacher, owner |
 | Show 2 rulings if the third judge fails? | Yes, marked incomplete (C12) | Owner: approved |
-| Which models? | The 4 advocates share one model, and each judge has its own, so the judges do not share one model's blind spots. Paid models from 4 makers, because free ones refused calls or were too slow (audit/turn-04.md). The names are in `.env.example`. 3 real hearings completed (audit/turn-06.md). Judge C moved to a faster model after its first model timed out on Vercel (audit/turn-07.md) | Owner: chosen 23 December, Judge C changed the same day |
+| Which models? | Those in `models.json`. Version 1 uses one paid model throughout. Version 2 uses 7 paid models from 7 makers, so that no 2 seats share one maker's blind spots. Free models refused calls or were too slow (audit/turn-04.md) | Teacher: 1 model and 7 models. Agent: which ones, by test (audit/turn-09.md) |
 | Which host? | Vercel, free plan | Owner: chosen 23 December |
 | Keep a history of runs? | No. Vercel's disk is temporary, so the call log lasts as long as the server instance | Owner |

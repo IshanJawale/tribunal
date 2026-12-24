@@ -37,6 +37,8 @@ find. They believe what the screen shows, so the screen must admit failures.
 4. The protocol shows the 3 verdicts side by side, never combined.
 5. A failed run is shown as a failure, never as a verdict.
 6. The app is deployed, and the repository is public with its audit trail.
+7. The app runs in 2 versions: the same model in all 7 seats, or a different model in
+   each. Everything else is the same. (Added by the teacher on 24 December 2026.)
 
 ## Out of scope
 
