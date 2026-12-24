@@ -40,9 +40,23 @@
       <textarea id="sheet" spellcheck="false" rows="18">{sheet_json}</textarea>
     </details>
 
+    <fieldset class="versions">
+      <legend>Who plays the 7 seats?</legend>
+      <label><input type="radio" name="version" value="1" checked>
+        <span><strong>Version 1: one model in all 7 seats</strong>
+          <small><code>{one_model}</code></small></span></label>
+      <label><input type="radio" name="version" value="2">
+        <span><strong>Version 2: a different model in each seat</strong>
+          <small>7 models, listed below</small></span></label>
+      <details>
+        <summary>See the 7 models of version 2</summary>
+        <ul>{seven_models}</ul>
+      </details>
+    </fieldset>
+
     <div class="start">
       <button id="start" type="button">Start the hearing</button>
-      <p class="hint">4 advocates argue, then 3 judges rule. It usually takes 1 to 3 minutes.</p>
+      <p class="hint">4 advocates argue, then 3 judges rule. It usually takes about a minute.</p>
     </div>
     <p id="status" class="status" role="status" aria-live="polite"></p>
   </section>
@@ -51,6 +65,7 @@
     <h2 id="rulings-title">The rulings</h2>
     <p class="lede">Each judge ruled alone and saw no other ruling. They are not combined:
       weighing them is yours.</p>
+    <p id="run-version" class="run-version" hidden></p>
     <div class="row three">{judges}</div>
   </section>
 

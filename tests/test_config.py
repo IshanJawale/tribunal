@@ -1,66 +1,62 @@
-"""settings_from_env, from specs/specification.md 4.5 (C23, C16)."""
+"""The key and the models, from specs/specification.md 4.5 (C16, C23, C26)."""
+
+import json
 
 import pytest
 
-from tribunal.config import NotConfigured, settings_from_env
+from tribunal.config import NotConfigured, api_key_from_env, load_versions
 
-KEY = "sk-secret-value-123"
-# The specification does not name the key variable; set the likely names.
-KEY_VARS = ("OPENROUTER_API_KEY", "TRIBUNAL_API_KEY")
-ROLES = ("jon-snow", "grey-worm", "judge-a", "judge-b")
+ROLES = ["jon-snow", "grey-worm", "judge-a", "judge-b"]
+SEVERAL = {role: f"maker/{role}" for role in ROLES}
 
 
-def env_with_key(**extra):
-    return {**dict.fromkeys(KEY_VARS, KEY), **extra}
+@pytest.fixture
+def load(tmp_path):
+    def write_and_load(**changes):
+        path = tmp_path / "models.json"
+        data = {"version_1": "maker/one", "version_2": SEVERAL, **changes}
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return load_versions(path, ROLES)
+
+    return write_and_load
 
 
-def role_var(role_id):
-    return "TRIBUNAL_MODEL_" + role_id.upper().replace("-", "_")
+def test_c23_the_key_is_read_from_the_environment():
+    assert api_key_from_env({"OPENROUTER_API_KEY": " key "}) == "key"
 
 
-def refusal(env):
-    with pytest.raises(NotConfigured) as caught:
-        settings_from_env(env, ROLES)
-    message = str(caught.value)
-    assert KEY not in message  # C16
-    return message
+@pytest.mark.parametrize("env", [{}, {"OPENROUTER_API_KEY": "  "}])
+def test_c23_a_missing_or_blank_key_is_named(env):
+    with pytest.raises(NotConfigured, match="OPENROUTER_API_KEY"):
+        api_key_from_env(env)
 
 
-def test_c23_one_model_setting_covers_every_role():
-    settings = settings_from_env(env_with_key(TRIBUNAL_MODEL="base"), ROLES)
-    assert settings.api_key == KEY
-    assert settings.models == dict.fromkeys(ROLES, "base")
+def test_c25_version_1_puts_one_model_in_every_seat(load):
+    assert load()[1] == dict.fromkeys(ROLES, "maker/one")
 
 
-@pytest.mark.parametrize("role_id", ["judge-a", "jon-snow"])
-def test_c23_a_role_setting_overrides_only_that_role(role_id):
-    env = env_with_key(TRIBUNAL_MODEL="base", **{role_var(role_id): "special"})
-    models = settings_from_env(env, ROLES).models
-    assert models == {**dict.fromkeys(ROLES, "base"), role_id: "special"}
+def test_c25_version_2_gives_each_seat_its_own_model(load):
+    assert load()[2] == SEVERAL
 
 
-def test_c23_role_settings_alone_are_enough():
-    env = env_with_key(**{role_var(r): f"m-{r}" for r in ROLES})
-    assert settings_from_env(env, ROLES).models == {r: f"m-{r}" for r in ROLES}
+@pytest.mark.parametrize(
+    "same", ["maker/judge-a", "maker/judge-a:free", "Maker/Judge-A "]
+)
+def test_c26_a_repeated_model_in_version_2_is_refused(load, same):
+    with pytest.raises(ValueError, match="maker/judge-a"):
+        load(version_2={**SEVERAL, "judge-b": same})
 
 
-@pytest.mark.parametrize("blank", [None, "", "   "])
-def test_c23_a_missing_or_blank_key_is_named(blank):
-    env = {"TRIBUNAL_MODEL": "base"}
-    if blank is not None:
-        env.update(dict.fromkeys(KEY_VARS, blank))
-    assert "key" in refusal(env).lower()
+@pytest.mark.parametrize("blank", ["", "  ", None])
+def test_c26_a_seat_without_a_model_is_refused(load, blank):
+    with pytest.raises(ValueError, match="judge-b"):
+        load(version_2={**SEVERAL, "judge-b": blank})
+    with pytest.raises(ValueError, match="version_1"):
+        load(version_1=blank)
 
 
-@pytest.mark.parametrize("blank", [None, "", "   "])
-def test_c23_a_missing_or_blank_model_for_one_role_is_named(blank):
-    env = env_with_key(**{role_var(r): "m" for r in ROLES if r != "judge-b"})
-    if blank is not None:
-        env["TRIBUNAL_MODEL"] = blank
-        env[role_var("judge-b")] = blank
-    message = refusal(env)
-    assert any(n in message for n in (role_var("judge-b"), "judge-b", "TRIBUNAL_MODEL"))
-
-
-def test_c23_an_empty_environment_is_not_configured():
-    refusal({})
+def test_c26_a_missing_or_unknown_role_is_refused(load):
+    with pytest.raises(ValueError, match="version_2"):
+        load(version_2={r: m for r, m in SEVERAL.items() if r != "judge-b"})
+    with pytest.raises(ValueError, match="version_2"):
+        load(version_2={**SEVERAL, "judge-z": "maker/z"})

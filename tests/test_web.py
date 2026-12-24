@@ -1,4 +1,4 @@
-"""The web app, from specs/specification.md 4.6 (C13, C17-C20, C23)."""
+"""The web app, from specs/specification.md 4.6 (C13, C17-C20, C23, C25, C27)."""
 
 import html
 import json
@@ -12,6 +12,10 @@ from tribunal.web import create_app
 
 ADVOCATES = {"jon-snow", "tyrion-lannister", "daenerys-targaryen", "grey-worm"}
 JUDGES = {"judge-a", "judge-b", "judge-c"}
+VERSIONS = {
+    1: dict.fromkeys(ADVOCATES | JUDGES, "maker/only"),
+    2: {role_id: f"maker/{role_id}" for role_id in ADVOCATES | JUDGES},
+}
 XSS = "<script>alert(1)</script>"
 
 
@@ -29,14 +33,13 @@ def make_app(cases_dir, fake_client):
     def make(cls=None, **options):
         fake = (cls or fake_client)(**options)
         fake.log = EmptyLog()
-        models = dict.fromkeys(ADVOCATES | JUDGES, "m")
-        return TestClient(create_app(cases_dir, lambda: (fake, models))), fake
+        return TestClient(create_app(cases_dir, lambda: fake, VERSIONS)), fake
 
     return make
 
 
-def stream(client, sheet):
-    response = client.post("/api/runs", json=sheet)
+def stream(client, sheet, version=1):
+    response = client.post(f"/api/runs?version={version}", json=sheet)
     assert response.status_code == 200
     return [json.loads(line) for line in response.text.splitlines() if line.strip()]
 
@@ -118,13 +121,13 @@ def assert_refused(response, status, fake):
 def test_c18_an_invalid_sheet_is_422_and_calls_nothing(make_app, sheet_dict, change):
     client, fake = make_app()
     change(sheet_dict)
-    assert_refused(client.post("/api/runs", json=sheet_dict), 422, fake)
+    assert_refused(client.post("/api/runs?version=1", json=sheet_dict), 422, fake)
 
 
 def test_c18_a_body_that_is_not_json_is_422(make_app):
     client, fake = make_app()
     response = client.post(
-        "/api/runs",
+        "/api/runs?version=1",
         content=b"not json",
         headers={"content-type": "application/json"},
     )
@@ -135,8 +138,8 @@ def test_c23_not_configured_is_503_and_no_run_starts(cases_dir, sheet_dict):
     def connect():
         raise NotConfigured("no key set")
 
-    response = TestClient(create_app(cases_dir, connect)).post(
-        "/api/runs", json=sheet_dict
+    response = TestClient(create_app(cases_dir, connect, VERSIONS)).post(
+        "/api/runs?version=1", json=sheet_dict
     )
     assert response.status_code == 503
     assert response.json()["error"]

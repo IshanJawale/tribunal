@@ -1,0 +1,12 @@
+{
+  "version_1": "mistralai/mistral-5-flash",
+  "version_2": {
+    "jon-snow": "mistralai/mistral-5-flash",
+    "tyrion-lannister": "deepseek/deepseek-v4.1-flash-1214",
+    "daenerys-targaryen": "z-ai/glm-5.3-flashx",
+    "grey-worm": "meta-llama/llama-4-maverick",
+    "judge-a": "anthropic/claude-haiku-5.5",
+    "judge-b": "openai/gpt-6-luna",
+    "judge-c": "google/gemini-3.1-flash-lite"
+  }
+}

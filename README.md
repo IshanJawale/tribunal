@@ -10,9 +10,18 @@ The first case is TRB-JS-001: was Jon Snow justified in killing Daenerys Targary
 
 December 2026. The engine and the web page are built and tested: a run streams seat by
 seat into the page, and failures are shown as failures. Real hearings with paid
-models from 5 makers have completed, and the app is live at
-https://tribunal-weld.vercel.app/, where a hearing takes about 30 seconds and costs
-under 1 US cent. See [audit/turn-08.md](audit/turn-08.md).
+models have completed, and the app is live at https://tribunal-weld.vercel.app/. The
+latest turn is in [audit/](audit/).
+
+## Two versions
+
+The page asks which version to run. Everything except the models is the same.
+
+- **Version 1:** the same model plays all 7 seats.
+- **Version 2:** each seat is played by a different model, 7 in all.
+
+[models.json](models.json) names the models. The app does not start if version 2 uses
+one twice.
 
 ## How a run works
 
@@ -28,7 +37,7 @@ You need [uv](https://docs.astral.sh/uv/) and Git.
 
 ```
 uv sync
-cp .env.example .env          then fill in the key and a model
+cp .env.example .env          then fill in the key
 uv run --env-file .env uvicorn app:app --reload
 ```
 
@@ -39,9 +48,7 @@ which setting is missing.
 
 1. On vercel.com, add a new project and import this repository. Vercel detects FastAPI
    from `pyproject.toml` and loads `app.py`.
-2. Add the environment variables `OPENROUTER_API_KEY` and `TRIBUNAL_MODEL`. To give
-   one role its own model, add `TRIBUNAL_MODEL_<ROLE>`, for example
-   `TRIBUNAL_MODEL_JUDGE_A`. Vercel can import them all from a filled-in `.env`.
+2. Add the environment variable `OPENROUTER_API_KEY`.
 3. Set a credit limit on the OpenRouter key. The page is public, and the limit of
    2 runs at once (`TRIBUNAL_MAX_RUNS`) holds only within one server instance.
 
@@ -67,6 +74,7 @@ The last command turns on the commit gate: a secret scan, the linter and the tes
 | [AGENTS.md](AGENTS.md) | Context file for the coding agent |
 | [LESSONS.md](LESSONS.md) | Rules learned from corrections |
 | [audit/](audit/) | One record per turn: intent, decisions, checks, what is unverified |
+| [models.json](models.json) | The models of both versions |
 | [cases/](cases/) | The case and the 7 role profiles |
 | [src/tribunal/](src/tribunal/) | The engine, and the web app in `web.py` and `static/` |
 | [tests/](tests/) | Tests, written from the specification |

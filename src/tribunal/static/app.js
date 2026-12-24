@@ -98,6 +98,19 @@ function say(text, bad = false) {
   status.classList.toggle("bad", bad);
 }
 
+const VERSION = {
+  1: "Version 1: one model in all 7 seats.",
+  2: "Version 2: a different model in each seat.",
+};
+
+// The run on the page keeps its own label, whatever is selected for the next one (C27).
+function showVersion(version, seats) {
+  $("#run-version").textContent = version ? VERSION[version] : "";
+  $("#run-version").hidden = !version;
+  document.querySelectorAll(".seat .model").forEach((node) => { node.textContent = ""; });
+  seats.forEach((s) => { seatEl(s.role_id).querySelector(".model").textContent = s.model; });
+}
+
 const FINAL = {
   complete: ["All three judges have ruled. Read each ruling and decide for yourself.", false],
   incomplete: ["Not every judge could rule. The failed seats are marked; the rulings shown stand alone.", true],
@@ -120,6 +133,8 @@ async function startHearing() {
     setState(node.dataset.role, "waiting");
   });
   $("#budget").hidden = true;
+  showVersion(null, []);
+  const version = $('input[name="version"]:checked').value;
   const started = Date.now();
   let advocatesLeft = 4;
   let finished = false;
@@ -128,7 +143,7 @@ async function startHearing() {
   }, 1000);
   say("Starting the hearing.");
   try {
-    const response = await fetch("/api/runs", {
+    const response = await fetch(`/api/runs?version=${version}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(sheet),
@@ -148,6 +163,7 @@ async function startHearing() {
       for (const line of lines.filter(Boolean)) {
         const event = JSON.parse(line);
         if (event.event === "started") {
+          showVersion(event.version, event.seats);
           event.seats.filter((s) => s.kind === "advocate").forEach((s) => setState(s.role_id, "working"));
           event.seats.filter((s) => s.kind === "judge").forEach((s) =>
             setState(s.role_id, "waiting", "Waiting for all four arguments"));

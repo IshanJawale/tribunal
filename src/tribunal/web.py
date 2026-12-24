@@ -18,7 +18,7 @@ from pydantic import ValidationError
 
 from tribunal.budget import budget
 from tribunal.case import Case, CaseError, Role, case_for, load_case
-from tribunal.config import NotConfigured, settings_from_env
+from tribunal.config import NotConfigured, Versions, api_key_from_env
 from tribunal.contracts import ChargeSheet
 from tribunal.model_client import CallLog, ModelClient
 from tribunal.workflow import Client, Seat, run_tribunal
@@ -28,15 +28,17 @@ MAX_SHEET_BYTES = 64_000
 STATIC = Path(__file__).parent / "static"
 log = logging.getLogger(__name__)
 
-Connect = Callable[[], tuple[Client, Mapping[str, str]]]
+Connect = Callable[[], Client]
 
 
-def create_app(cases_dir: Path, connect: Connect, max_runs: int | None = None) -> FastAPI:
+def create_app(
+    cases_dir: Path, connect: Connect, versions: Versions, max_runs: int | None = None
+) -> FastAPI:
     limit = max_runs or int(os.environ.get("TRIBUNAL_MAX_RUNS") or 2)
     running = 0
     app = FastAPI(title="The Tribunal", docs_url=None, redoc_url=None, openapi_url=None)
     default = load_case(cases_dir / DEFAULT_CASE)
-    page = _page(default)
+    page = _page(default, versions)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
     @app.get("/", response_class=HTMLResponse)
@@ -44,8 +46,10 @@ def create_app(cases_dir: Path, connect: Connect, max_runs: int | None = None) -
         return page
 
     @app.post("/api/runs")
-    async def start_run(request: Request):
+    async def start_run(request: Request, version: str = ""):
         nonlocal running
+        if version not in {str(v) for v in versions}:
+            return _refuse(422, "Choose version 1 or version 2.")
         body = await request.body()
         if len(body) > MAX_SHEET_BYTES:
             return _refuse(422, "The charge sheet is too long.")
@@ -58,7 +62,7 @@ def create_app(cases_dir: Path, connect: Connect, max_runs: int | None = None) -
         if running >= limit:
             return _refuse(429, "The Tribunal is busy. Try again in a minute.")
         try:
-            client, models = connect()
+            client = connect()
         except NotConfigured as error:
             return _refuse(503, f"The Tribunal is not configured. {error}")
         running += 1
@@ -66,7 +70,7 @@ def create_app(cases_dir: Path, connect: Connect, max_runs: int | None = None) -
         async def counted() -> AsyncIterator[str]:
             nonlocal running
             try:
-                async for line in _stream(case, client, models):
+                async for line in _stream(case, client, versions, int(version)):
                     yield line
             finally:
                 running -= 1
@@ -76,21 +80,20 @@ def create_app(cases_dir: Path, connect: Connect, max_runs: int | None = None) -
     return app
 
 
-def connect_from_env() -> tuple[ModelClient, dict[str, str]]:
-    """The real connection: settings from the environment, one log per server."""
-    roles = load_case(Path(__file__).parents[2] / "cases" / DEFAULT_CASE)
-    role_ids = [r.id for r in (*roles.advocates, *roles.judges)]
-    settings = settings_from_env(os.environ, role_ids)
+def connect_from_env() -> ModelClient:
+    """The real connection: the key from the environment, one log per server."""
+    api_key = api_key_from_env(os.environ)
     path = os.environ.get("TRIBUNAL_LOG_PATH") or str(
         Path(tempfile.gettempdir()) / "tribunal-calls.sqlite3"
     )
-    return ModelClient(settings.api_key, CallLog(path)), settings.models
+    return ModelClient(api_key, CallLog(path))
 
 
 async def _stream(
-    case: Case, client: Client, models: Mapping[str, str]
+    case: Case, client: Client, versions: Versions, version: int
 ) -> AsyncIterator[str]:
     run_id = uuid4().hex
+    models = versions[version]
     seats: asyncio.Queue[Seat] = asyncio.Queue()
     run = asyncio.create_task(
         run_tribunal(case, client, models, run_id=run_id, on_seat=seats.put)
@@ -99,7 +102,8 @@ async def _stream(
         yield _line(
             event="started",
             run_id=run_id,
-            seats=[_describe(r) for r in (*case.advocates, *case.judges)],
+            version=version,
+            seats=[_describe(r, models) for r in (*case.advocates, *case.judges)],
         )
         while not run.done():
             waiter = asyncio.ensure_future(seats.get())
@@ -136,8 +140,14 @@ def _line(**event) -> str:
     return json.dumps(event, ensure_ascii=False) + "\n"
 
 
-def _describe(role: Role) -> dict:
-    return {"role_id": role.id, "name": role.name, "side": role.side, "kind": role.kind}
+def _describe(role: Role, models: Mapping[str, str]) -> dict:
+    return {
+        "role_id": role.id,
+        "name": role.name,
+        "side": role.side,
+        "kind": role.kind,
+        "model": models[role.id],
+    }
 
 
 def _refuse(status: int, message: str) -> JSONResponse:
@@ -162,11 +172,12 @@ def _seat_slot(role: Role) -> str:
         f'<article class="seat {escape(role.kind)}" data-role="{escape(role.id)}" '
         f'data-status="waiting"><header><h3>{escape(role.name)}</h3>'
         f'<p class="subtitle">{escape(_subtitle(role))}</p>'
-        '<p class="state">Waiting</p></header><div class="body"></div></article>'
+        '<p class="model"></p><p class="state">Waiting</p></header>'
+        '<div class="body"></div></article>'
     )
 
 
-def _page(case: Case) -> str:
+def _page(case: Case, versions: Versions) -> str:
     sheet = case.charge_sheet
     side = {
         s: [r for r in case.advocates if r.side == s] for s in ("defence", "prosecution")
@@ -174,6 +185,10 @@ def _page(case: Case) -> str:
     facts = "".join(f"<li>{escape(f)}</li>" for f in sheet.agreed_facts)
     questions = "".join(f"<li>{escape(q)}</li>" for q in sheet.open_questions)
     rules = "".join(f"<li>{escape(r)}</li>" for r in sheet.evidence_rules)
+    seven = "".join(
+        f"<li>{escape(r.name)}: <code>{escape(versions[2][r.id])}</code></li>"
+        for r in (*case.advocates, *case.judges)
+    )
     sheet_json = escape(json.dumps(sheet.model_dump(), ensure_ascii=False, indent=2))
     return (STATIC / "page.html").read_text(encoding="utf-8").format(
         case_id=escape(sheet.case_id),
@@ -187,6 +202,8 @@ def _page(case: Case) -> str:
         rules=rules,
         note=escape(sheet.note_to_judges),
         sheet_json=sheet_json,
+        one_model=escape(versions[1][case.judges[0].id]),
+        seven_models=seven,
         judges="".join(_seat_slot(r) for r in case.judges),
         defence="".join(_seat_slot(r) for r in side["defence"]),
         prosecution="".join(_seat_slot(r) for r in side["prosecution"]),
