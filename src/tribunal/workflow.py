@@ -21,6 +21,7 @@ from tribunal.model_client import ModelCallError
 MAX_ATTEMPTS = 2
 RUN_TIME_LIMIT_S = 270  # C22: inside Vercel's 300 seconds, with room to finish
 MIN_ATTEMPT_S = 10  # C22: no attempt starts with less time than this left
+AIM_CLOSING_WORDS = 90  # C7: models overran when asked only for 120 or fewer
 OUT_OF_TIME = "The hearing ran out of time before this seat could finish."
 
 
@@ -41,7 +42,8 @@ Return one JSON object and nothing else, with exactly these fields:
  "argument": ["point", "point", "point"],
  "strongest_point_against": {{"point": "stated fairly", "answer": "your answer"}},
  "doubt": "one unclear fact or what-if that could change the outcome",
- "closing": "{MAX_CLOSING_WORDS} words or fewer; leave the verdict to the judges"}}
+ "closing": "about {AIM_CLOSING_WORDS} words, never over {MAX_CLOSING_WORDS}; \
+leave the verdict to the judges"}}
 "argument" holds exactly 3 points, each backed by facts from the charge sheet."""
 
 JUDGE_FORM = """\
