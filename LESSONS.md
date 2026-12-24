@@ -14,3 +14,5 @@ Each entry is a rule that a correction taught us. Read before starting a task.
   limit had a passing test and never applied to a real call. (Turn 4.)
 - **Call the real provider before choosing models.** Being on the free list did not mean
   a model would answer. (Turn 4.)
+- **Ask a model for less than the limit.** Models count words badly: asked for 120 or
+  fewer, one often went over. Asked for about 90, it did not. (Turn 9.)
