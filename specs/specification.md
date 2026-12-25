@@ -1,13 +1,14 @@
 # Specification
 
-Version 1.2, 24 December 2026. Builds on [framing.md](framing.md).
+Version 1.3, 25 December 2026. Builds on [framing.md](framing.md).
 
 **Status: approved by the owner on 20 December 2026.** The agent drafted it from the
 course's case pack and definition of done. No reverse interview was held. Approval
 covers the text as written; section 8 lists what is still open. Version 1.1 adds the
 interface and deployment criteria (C17 to C23), after the owner chose Vercel on 23
 December. Version 1.2 adds the 2 versions the teacher asked for on 24 December (C25 to
-C27), and moves the choice of models from the environment to `models.json` (C23).
+C27), and moves the choice of models from the environment to `models.json` (C23). Version 1.3
+adds the throne-hall design the owner asked for on 25 December (C28 to C30).
 
 ## 1. Goal and reason
 
@@ -95,6 +96,16 @@ Each has an ID. Tests and audit records cite it.
   version and names the model in each seat, and keeps saying so if the user then selects
   the other version.
 
+### The throne hall
+
+- **C28** The 3D scene is decoration. Without WebGL, or if the scene fails to load, every
+  text, control and result on the page still works and can be read.
+- **C29** No colour, size, light or motion depends on which verdict a judge gave, and the 3
+  judges look the same apart from their emblem. The scene shows only whether a seat is
+  waiting, working, done or failed.
+- **C30** A reader who asks their system for reduced motion gets a still scene and no
+  moving elements. The scene stops drawing when the page is hidden.
+
 ### Needs a person
 
 - **H1** The position is one sentence, and reasons rest on the agreed facts.
@@ -122,7 +133,7 @@ Stack, chosen on purpose: Python 3.12, Pydantic for contracts, httpx for calls,
 SQLite for the log, and FastAPI with server-rendered pages for the interface. A run is
 one slow background job and one page, which does not need a front-end framework.
 
-Left open: the host, the models, and the visual design.
+Left open: the host and the models.
 
 ## 4. Interfaces
 
@@ -244,6 +255,12 @@ if it has `aclose()`.
   one run at a time.
 - **Feedback.** Each seat shows waiting, working, done or failed. A failed seat states
   why in the place where its verdict would be, and looks unlike a verdict.
+- **Look.** A ruined throne hall in 3D, with ash falling through the broken roof. Seven
+  fires stand for the 7 seats: the defence on the left of the aisle, the prosecution on
+  the right, the judges before the throne. A fire lights when its seat is done, so the
+  wait shows real progress. Arguments and rulings are sealed scrolls that open when they
+  arrive. The scene is an original drawing in code. It uses no image, logo or music from
+  the series.
 
 ## 6. Validation
 
