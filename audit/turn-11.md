@@ -25,6 +25,7 @@ wish for reduced motion.
 |---|---|
 | Tests | 344 pass, 10 of them new. They read the source for C28 to C30, so the runs below are the real evidence |
 | Chrome, 2560 by 1417 | A full hearing, replayed from a saved run, at 165 frames a second, with no console message |
+| Live site, after the owner approved the release | One real hearing of version 2 in Chrome. All 7 seats completed for $0.016, at 153 frames a second on average |
 | Phone size, 390 by 844 | Every section readable, no sideways scrolling |
 | No WebGL | A plain background and a list of seats. The hearing completes |
 | No graphics card | 7 frames a second at first. It now settles on a sharp still picture |
@@ -37,8 +38,9 @@ wish for reduced motion.
 
 **Not verified**
 
-- The new design has not run a hearing with real models. The code that runs hearings did
-  not change.
+- Version 1 has not run with real models since the redesign. The code that runs hearings
+  did not change.
+- During the live hearing, one frame took about a second. The cause was not looked into.
 - No real phone was used, only a phone-sized window on a computer with a strong graphics
   card.
 - Two of the scripted test runs stopped drawing partway. It did not happen in Chrome, and
