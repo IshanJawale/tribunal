@@ -16,6 +16,7 @@ checked, so that a reader can reconstruct a decision months later.
 | [8](turn-08.md) | A faster model for Judge C | C22 | `15b7e2c` to `7903326` |
 | [9](turn-09.md) | Two versions, one model or seven | C7, C23, C25 to C27 | `1d0b320` to `d4dc896` |
 | [10](turn-10.md) | Review before submission | C8, C16 | `b578cb0` |
+| [11](turn-11.md) | The throne-hall design | C28 to C30 | from `8a53b8b` |
 
 Each record covers the 7 parts of a turn: intent, specification, context, plan,
 execution, verification and the trail of commits. It also says what was **not**
@@ -23,4 +24,4 @@ verified.
 
 The course rules name OpenCode as the coding agent. These turns were run with Claude
 Code instead: Claude Opus 5.5 planned, wrote the code and reviewed it, and a separate
-Claude Sonnet agent wrote the tests.
+Claude Sonnet agent wrote the tests. In turn 11, Claude Opus 5.6 did all of it.

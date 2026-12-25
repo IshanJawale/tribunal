@@ -16,3 +16,5 @@ Each entry is a rule that a correction taught us. Read before starting a task.
   a model would answer. (Turn 4.)
 - **Ask a model for less than the limit.** Models count words badly: asked for 120 or
   fewer, one often went over. Asked for about 90, it did not. (Turn 9.)
+- **Try a heavy page on a weak machine too.** The 3D hall drew 165 frames a second here and
+  7 without a graphics card. (Turn 11.)

@@ -6,12 +6,14 @@ with their reasons. They are never merged, because the final judgment is yours.
 
 The first case is TRB-JS-001: was Jon Snow justified in killing Daenerys Targaryen?
 
+![A hearing in the throne hall: seven fires, one for each agent](audit/images/hall-hearing.jpg)
+
 ## Status
 
 December 2026. The engine and the web page are built and tested: a run streams seat by
 seat into the page, and failures are shown as failures. Real hearings with paid
 models have completed, and the app is live at https://tribunal-weld.vercel.app/. The
-latest turn is [audit/turn-10.md](audit/turn-10.md).
+latest turn is [audit/turn-11.md](audit/turn-11.md).
 
 ## Two versions
 
