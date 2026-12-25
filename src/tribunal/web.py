@@ -167,13 +167,30 @@ def _subtitle(role: Role) -> str:
     return lines[1] if len(lines) > 1 else ""
 
 
+def _emblem(role: Role) -> str:
+    return f'<svg class="emblem"><use href="#emblem-{escape(role.id)}"/></svg>'
+
+
 def _seat_slot(role: Role) -> str:
     return (
         f'<article class="seat {escape(role.kind)}" data-role="{escape(role.id)}" '
-        f'data-status="waiting"><header><h3>{escape(role.name)}</h3>'
+        f'data-status="waiting"><div class="sheet"><header>'
+        f'<span aria-hidden="true">{_emblem(role)}</span>'
+        f'<h3>{escape(role.name)}</h3>'
         f'<p class="subtitle">{escape(_subtitle(role))}</p>'
-        '<p class="model"></p><p class="state">Waiting</p></header>'
-        '<div class="body"></div></article>'
+        '<p class="model"></p></header>'
+        f'<div class="seal" aria-hidden="true"><i>{_emblem(role)}</i>'
+        f'<i>{_emblem(role)}</i></div>'
+        '<p class="state">Waiting</p>'
+        '<div class="unroll"><div class="body"></div></div></div></article>'
+    )
+
+
+def _fire(role: Role) -> str:
+    return (
+        f'<li class="fire" data-fire="{escape(role.id)}" data-status="waiting">'
+        f'<strong>{escape(role.name.split(" — ")[0])}</strong> '
+        '<span class="lit">Waiting</span></li>'
     )
 
 
@@ -204,6 +221,7 @@ def _page(case: Case, versions: Versions) -> str:
         sheet_json=sheet_json,
         one_model=escape(versions[1][case.judges[0].id]),
         seven_models=seven,
+        fires="".join(_fire(r) for r in (*case.advocates, *case.judges)),
         judges="".join(_seat_slot(r) for r in case.judges),
         defence="".join(_seat_slot(r) for r in side["defence"]),
         prosecution="".join(_seat_slot(r) for r in side["prosecution"]),

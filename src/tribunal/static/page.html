@@ -3,65 +3,104 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f161e">
 <title>The Tribunal · {case_id}</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' fill='%230f161e'/%3E%3Cpath fill='%23ff9a48' d='M24 5c2 8 12 12 12 24 0 8-5 14-12 14s-12-6-12-14c0-6 4-9 5-14 3 2 4 5 4 8 3-4 4-10 3-18z'/%3E%3C/svg%3E">
+<link rel="preload" href="/static/fonts/cinzel-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/alegreya-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/style.css">
 <script src="/static/app.js" defer></script>
+<script type="module" src="/static/hall.js"></script>
 </head>
 <body>
+<svg class="emblems" aria-hidden="true">
+  <symbol id="emblem-jon-snow" viewBox="0 0 48 48"><path d="M24 4l3 5v22h-6V9zM14 31h20M24 31v10M21 43h6M24 11v17"/></symbol>
+  <symbol id="emblem-tyrion-lannister" viewBox="0 0 48 48"><path d="M14 8h20c1 11-3 17-10 17S13 19 14 8zM24 25v13M16 41c2-3 14-3 16 0zM14 13h20"/></symbol>
+  <symbol id="emblem-daenerys-targaryen" viewBox="0 0 48 48"><path d="M24 5c2 8 12 12 12 24 0 8-5 14-12 14s-12-6-12-14c0-6 4-9 5-14 3 2 4 5 4 8 3-4 4-10 3-18zM24 43c-4-3-5-7-3-11 1 2 2 3 3 3 1-2 2-4 1-7 5 4 5 11-1 15z"/></symbol>
+  <symbol id="emblem-grey-worm" viewBox="0 0 48 48"><path d="M24 3l4 9-4 5-4-5zM24 17v28M24 19c8 0 12 3 12 3 0 10-4 16-12 20-8-4-12-10-12-20 0 0 4-3 12-3z"/></symbol>
+  <symbol id="emblem-judge-a" viewBox="0 0 48 48"><path d="M10 5h28M24 5v17M24 22l7 6-7 15-7-15zM17 28h14"/></symbol>
+  <symbol id="emblem-judge-b" viewBox="0 0 48 48"><path d="M24 7v34M15 42h18M8 13h32M8 13l-5 14h10zM40 13l-5 14h10zM3 27c0 6 10 6 10 0M35 27c0 6 10 6 10 0"/></symbol>
+  <symbol id="emblem-judge-c" viewBox="0 0 48 48"><circle cx="24" cy="24" r="6"/><path d="M24 4v8M24 36v8M6.700 14l6.900 4M34.400 30l6.900 4M6.700 34l6.900-4M34.400 18l6.900-4"/><circle cx="24" cy="24" r="17"/></symbol>
+</svg>
+<canvas id="hall" aria-hidden="true"></canvas>
+<div class="veil" aria-hidden="true"></div>
+<a class="skip" href="#hearing">Skip to the hearing</a>
+
 <header class="masthead">
   <p class="brand">The Tribunal</p>
   <p class="case-id">Case {case_id}</p>
 </header>
 
 <main>
-  <section class="question" aria-labelledby="question-title">
-    <p class="eyebrow">The question</p>
+  <section class="gate" data-view="gate" aria-labelledby="question-title">
     <h1 id="question-title">{question}</h1>
-    <dl class="parties">
-      <div><dt>Defendant</dt><dd>{defendant}</dd></div>
-      <div><dt>Deceased</dt><dd>{deceased}</dd></div>
-    </dl>
-    <p class="act">{what_happened}</p>
+    <p class="ways">
+      <a class="button" href="#hearing">Go to the hearing</a>
+      <a class="quiet" href="#charge">Read the charge first</a>
+    </p>
+  </section>
 
-    <details>
-      <summary>Read the charge sheet</summary>
-      <h2>Agreed facts</h2><ol>{facts}</ol>
-      <h2>Open questions</h2><ul>{open_questions}</ul>
-      <h2>Rules for evidence</h2><ul>{rules}</ul>
-      <p class="note">{note}</p>
-      <p class="source">Source: {source}</p>
-    </details>
-
-    <details id="edit">
-      <summary>Edit the charge sheet</summary>
-      <p>The sheet is JSON in the agreed format. Change any field, then start the hearing.
-        The advocates and judges stay those written for this case.</p>
-      <label for="sheet">Charge sheet</label>
-      <textarea id="sheet" spellcheck="false" rows="18">{sheet_json}</textarea>
-    </details>
-
-    <fieldset class="versions">
-      <legend>Who plays the 7 seats?</legend>
-      <label><input type="radio" name="version" value="1" checked>
-        <span><strong>Version 1: one model in all 7 seats</strong>
-          <small><code>{one_model}</code></small></span></label>
-      <label><input type="radio" name="version" value="2">
-        <span><strong>Version 2: a different model in each seat</strong>
-          <small>7 models, listed below</small></span></label>
+  <section class="charge" id="charge" data-view="charge" aria-labelledby="charge-title">
+    <div class="slab">
+      <h2 id="charge-title">The charge</h2>
+      <p class="act">{what_happened}</p>
+      <dl class="parties">
+        <div><dt>Defendant</dt><dd>{defendant}</dd></div>
+        <div><dt>Deceased</dt><dd>{deceased}</dd></div>
+      </dl>
       <details>
+        <summary>Read the charge sheet</summary>
+        <div class="columns">
+          <div><h3>Agreed facts</h3><ol>{facts}</ol></div>
+          <div><h3>Open questions</h3><ul>{open_questions}</ul>
+            <h3>Rules for evidence</h3><ul>{rules}</ul></div>
+        </div>
+        <p class="note">{note}</p>
+        <p class="source">Source: {source}</p>
+      </details>
+      <details id="edit">
+        <summary>Edit the charge sheet</summary>
+        <p>The sheet is JSON in the agreed format. Change any field, then start the hearing.
+          The advocates and judges stay those written for this case.</p>
+        <label for="sheet">Charge sheet</label>
+        <textarea id="sheet" spellcheck="false" rows="18">{sheet_json}</textarea>
+      </details>
+    </div>
+  </section>
+
+  <section class="hearing" id="hearing" data-view="council" data-phase="choose" aria-labelledby="hearing-title">
+    <ol class="fires" aria-hidden="true">{fires}</ol>
+    <div class="council">
+      <h2 id="hearing-title">Who plays the seven seats?</h2>
+      <fieldset class="versions">
+        <legend class="unseen">Version</legend>
+        <label class="banner"><input type="radio" name="version" value="1" checked>
+          <span><strong>Version 1</strong>
+            <span>One model in all 7 seats</span>
+            <small><code>{one_model}</code></small></span></label>
+        <label class="banner"><input type="radio" name="version" value="2">
+          <span><strong>Version 2</strong>
+            <span>A different model in each seat</span>
+            <small>7 models from 7 makers</small></span></label>
+      </fieldset>
+      <details class="seven">
         <summary>See the 7 models of version 2</summary>
         <ul>{seven_models}</ul>
       </details>
-    </fieldset>
-
-    <div class="start">
-      <button id="start" type="button">Start the hearing</button>
-      <p class="hint">4 advocates argue, then 3 judges rule. It usually takes about a minute.</p>
+      <button id="start" class="button" type="button">Start the hearing</button>
+      <p class="hint">Four advocates argue, then three judges rule. It usually takes about a
+        minute. A fire is lit as each one finishes.</p>
     </div>
-    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <div class="herald">
+      <p id="status" tabindex="-1" class="status" role="status" aria-live="polite"></p>
+      <p class="after">
+        <a id="onward" class="button" href="#rulings">Read the rulings</a>
+        <button id="again" class="quiet" type="button">Hold another hearing</button>
+      </p>
+    </div>
   </section>
 
-  <section aria-labelledby="rulings-title">
+  <section id="rulings" data-view="rulings" aria-labelledby="rulings-title">
     <h2 id="rulings-title">The rulings</h2>
     <p class="lede">Each judge ruled alone and saw no other ruling. They are not combined:
       weighing them is yours.</p>
@@ -69,7 +108,7 @@
     <div class="row three">{judges}</div>
   </section>
 
-  <section aria-labelledby="arguments-title">
+  <section id="arguments" data-view="arguments" aria-labelledby="arguments-title">
     <h2 id="arguments-title">The arguments</h2>
     <p class="lede">Each advocate argued alone, from the same charge sheet. The judges read all four.</p>
     <div class="row two">
@@ -78,15 +117,17 @@
     </div>
   </section>
 
-  <section id="budget" aria-labelledby="budget-title" hidden>
-    <h2 id="budget-title">What this run cost</h2>
-    <table>
-      <thead><tr><th scope="col">Seat</th><th scope="col">Model</th><th scope="col">Calls</th>
-        <th scope="col">Tokens in</th><th scope="col">Tokens out</th>
-        <th scope="col">Cost (USD)</th></tr></thead>
-      <tbody></tbody>
-      <tfoot><tr><th scope="row" colspan="5">Total</th><td id="total"></td></tr></tfoot>
-    </table>
+  <section id="budget" data-view="ledger" aria-labelledby="budget-title" hidden>
+    <div class="slab">
+      <h2 id="budget-title">What this run cost</h2>
+      <table>
+        <thead><tr><th scope="col">Seat</th><th scope="col">Model</th><th scope="col">Calls</th>
+          <th scope="col">Tokens in</th><th scope="col">Tokens out</th>
+          <th scope="col">Cost (USD)</th></tr></thead>
+        <tbody></tbody>
+        <tfoot><tr><th scope="row" colspan="5">Total</th><td id="total"></td></tr></tfoot>
+      </table>
+    </div>
   </section>
 </main>
 

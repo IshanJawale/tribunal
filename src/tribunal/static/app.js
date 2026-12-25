@@ -9,6 +9,8 @@ const STATE = {
   not_run: "Not run, because an advocate failed",
 };
 
+const FIRE = { waiting: "Waiting", working: "At work", ok: "Done", failed: "Failed", not_run: "Not run" };
+
 const $ = (selector) => document.querySelector(selector);
 const seatEl = (roleId) => document.querySelector(`.seat[data-role="${CSS.escape(roleId)}"]`);
 
@@ -24,6 +26,13 @@ function setState(roleId, status, label) {
   if (!node) return;
   node.dataset.status = status;
   node.querySelector(".state").textContent = label ?? STATE[status];
+  const fire = document.querySelector(`.fire[data-fire="${CSS.escape(roleId)}"]`);
+  if (fire) {
+    fire.dataset.status = status;
+    fire.querySelector(".lit").textContent = FIRE[status];
+  }
+  // The scene learns only this: never a verdict (C29).
+  document.dispatchEvent(new CustomEvent("tribunal:seat", { detail: { role: roleId, status } }));
 }
 
 function section(body, title, content) {
@@ -92,6 +101,22 @@ function showBudget(budget) {
   $("#budget").hidden = false;
 }
 
+// choose: pick a version. running: the fires. done: the way to the rulings.
+function phase(name) {
+  $("#hearing").dataset.phase = name;
+}
+
+// Point the reader to the rulings, or to the first seat that failed if there are none.
+function finish() {
+  const ruled = document.querySelector('.seat.judge[data-status="ok"]');
+  const failed = document.querySelector('.seat[data-status="failed"]');
+  const link = $("#onward");
+  link.textContent = ruled ? "Read the rulings" : "See what failed";
+  link.hash = ruled || !failed ? "rulings" : failed.closest("section").id;
+  phase("done");
+  if (document.documentElement.classList.contains("at-hearing")) $(".herald").scrollIntoView({ block: "nearest" });
+}
+
 function say(text, bad = false) {
   const status = $("#status");
   status.textContent = text;
@@ -133,11 +158,15 @@ async function startHearing() {
     setState(node.dataset.role, "waiting");
   });
   $("#budget").hidden = true;
+  phase("running");
+  $("#hearing").scrollIntoView({ block: "center" });
+  $("#status").focus({ preventScroll: true }); // the start button is about to go
   showVersion(null, []);
   const version = $('input[name="version"]:checked').value;
   const started = Date.now();
   let advocatesLeft = 4;
   let finished = false;
+  let accepted = false;
   const tick = setInterval(() => {
     if (!finished) say(`The hearing is running: ${Math.round((Date.now() - started) / 1000)} s.`);
   }, 1000);
@@ -163,6 +192,7 @@ async function startHearing() {
       for (const line of lines.filter(Boolean)) {
         const event = JSON.parse(line);
         if (event.event === "started") {
+          accepted = true;
           showVersion(event.version, event.seats);
           event.seats.filter((s) => s.kind === "advocate").forEach((s) => setState(s.role_id, "working"));
           event.seats.filter((s) => s.kind === "judge").forEach((s) =>
@@ -189,12 +219,59 @@ async function startHearing() {
     document.querySelectorAll('.seat[data-status="waiting"], .seat[data-status="working"]').forEach(
       (node) => setState(node.dataset.role, "failed", "Stopped before it finished"));
     say(`${error.message} No verdict was produced.`, true);
+    if (!accepted) phase("choose"); // refused before it began: let the user fix it
   } finally {
     clearInterval(tick);
     button.disabled = false;
+    if (accepted) finish();
   }
 }
 
+// Set the case's first question large and whatever follows it smaller.
+function setQuestion() {
+  const title = $("#question-title");
+  const text = title.textContent;
+  const end = text.indexOf("?") + 1;
+  if (!end || !text.slice(end).trim()) return;
+  title.replaceChildren(text.slice(0, end) + " ", el("span", text.slice(end).trim(), "rest"));
+}
+
+// The banners lean towards the pointer.
+function lean(banner) {
+  banner.addEventListener("pointermove", (e) => {
+    const box = banner.getBoundingClientRect();
+    banner.style.setProperty("--ry", `${((e.clientX - box.left) / box.width - 0.5) * 16}deg`);
+    banner.style.setProperty("--rx", `${(0.5 - (e.clientY - box.top) / box.height) * 14}deg`);
+  });
+  banner.addEventListener("pointerleave", () => {
+    banner.style.removeProperty("--rx");
+    banner.style.removeProperty("--ry");
+  });
+}
+
+// Darken the hall behind long reading, and name the fires only while they are in view.
+function watchScroll() {
+  const hearing = $("#hearing");
+  const veil = $(".veil");
+  const look = () => {
+    const box = hearing.getBoundingClientRect();
+    const past = Math.min(1, Math.max(0, 1 - box.bottom / innerHeight));
+    veil.style.setProperty("--dim", (past * 0.5).toFixed(3));
+    document.documentElement.classList.toggle("at-hearing", box.top < innerHeight * 0.35 && box.bottom > innerHeight * 0.7);
+  };
+  addEventListener("scroll", look, { passive: true });
+  addEventListener("resize", look);
+  look();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  setQuestion();
+  watchScroll();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.querySelectorAll(".banner").forEach(lean);
   $("#start").addEventListener("click", startHearing);
+  $("#again").addEventListener("click", () => {
+    phase("choose");
+    say("");
+    $("#start").focus({ preventScroll: true });
+  });
 });
