@@ -104,7 +104,8 @@ Each has an ID. Tests and audit records cite it.
   judges look the same apart from their emblem. The scene shows only whether a seat is
   waiting, working, done or failed.
 - **C30** A reader who asks their system for reduced motion gets a still scene and no
-  moving elements. The scene stops drawing when the page is hidden.
+  moving elements. The scene stops drawing when the page is hidden. A machine too slow to
+  animate it gets the still scene as well.
 
 ### Needs a person
 
