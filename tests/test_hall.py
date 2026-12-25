@@ -76,7 +76,8 @@ def test_c29_no_style_depends_on_a_verdict_or_singles_out_a_judge() -> None:
 
 def test_c30_reduced_motion_stops_the_scene_and_the_page() -> None:
     assert "prefers-reduced-motion: reduce" in HALL
-    assert "if (STILL.matches) still();" in HALL
+    assert "const calm = () => STILL.matches ||" in HALL
+    assert "if (calm()) still();" in HALL
     still = STYLE.split("prefers-reduced-motion: reduce) {")[1]
     assert "animation: none !important; transition: none !important" in still
 

@@ -17,7 +17,7 @@ const FIRES = {
   "judge-b": [0, 0.35, -8.4],
   "judge-c": [3.1, 0.35, -9.2],
 };
-const HEAT = { waiting: 0.24, working: 0.55, ok: 1, failed: 0, not_run: 0 };
+const HEAT = { waiting: 0.31, working: 0.55, ok: 1, failed: 0, not_run: 0 };
 
 // A repeatable random source, so the hall is the same ruin on every visit.
 let seed = 7;
@@ -645,7 +645,7 @@ function resize() {
   const wide = Math.tan(T.MathUtils.degToRad(23));
   camera.fov = T.MathUtils.clamp(2 * T.MathUtils.radToDeg(Math.atan(wide / camera.aspect)), 42, 78);
   camera.updateProjectionMatrix();
-  if (STILL.matches) still();
+  if (calm()) still();
 }
 
 /* ---------- names above the fires ---------- */
@@ -658,21 +658,30 @@ function placeNames() {
     const node = plates.get(fire.role);
     if (!node) continue;
     spot.copy(fire.top).project(camera);
-    node.style.transform = `translate(${fire.aside}, 0) translate(${((spot.x + 1) / 2) * innerWidth}px, ${((1 - spot.y) / 2) * innerHeight}px)`;
+    const room = innerWidth - node.offsetWidth - 6; // never off the edge of a narrow window
+    const x = Math.min(room, Math.max(6, ((spot.x + 1) / 2) * innerWidth - fire.aside * node.offsetWidth));
+    node.style.transform = `translate(${x}px, ${((1 - spot.y) / 2) * innerHeight}px)`;
   }
 }
 
 /* ---------- frames ---------- */
 
-const quality = { scale: 1, frames: 0, spent: 0 };
+const quality = { scale: 1, frames: 0, spent: 0, since: 0, tooSlow: false };
+let frame = 0;
+const calm = () => STILL.matches || quality.tooSlow;
 function watchSpeed(dt) {
-  if (clock.t < 2) return; // the first frames also build the shaders
+  if (performance.now() - quality.since < 2000) return; // the first frames also build the shaders
   quality.frames += 1;
   quality.spent += dt;
-  if (quality.frames < 50) return;
+  if (quality.frames < 50 && quality.spent < 1.5) return;
   const mean = quality.spent / quality.frames;
   quality.frames = quality.spent = 0;
-  if (mean > 0.026 && quality.scale > 0.5) {
+  if (mean > 0.06 && quality.scale < 1) {
+    quality.tooSlow = true; // no graphics card, most likely: a sharp still picture instead
+    quality.scale = 1;
+    cancelAnimationFrame(frame);
+    resize();
+  } else if (mean > 0.026 && quality.scale > 0.5) {
     quality.scale -= 0.2; // fewer pixels rather than fewer frames
     resize();
   }
@@ -712,11 +721,11 @@ function update(dt) {
   placeNames();
 }
 
-let frame = 0;
 function loop(ms) {
   frame = requestAnimationFrame(loop);
   const dt = Math.min(0.05, (ms - clock.last) / 1000 || 0.016);
   watchSpeed((ms - clock.last) / 1000 || 0.016);
+  if (calm()) return;
   clock.last = ms;
   clock.t += dt;
   update(dt);
@@ -729,15 +738,15 @@ function still() { // one finished picture: no fall, no flicker, no travel (C30)
 function play() {
   cancelAnimationFrame(frame);
   quality.frames = quality.spent = 0;
-  clock.last = performance.now();
-  if (STILL.matches) still();
+  clock.last = quality.since = performance.now();
+  if (calm()) still();
   else if (!document.hidden) frame = requestAnimationFrame(loop);
 }
 
 fires.forEach((fire) => {
   fire.smoking = 0;
   const [x, , z] = FIRES[fire.role];
-  fire.aside = z < 0 ? "-50%" : x < 0 ? "-78%" : "-22%"; // the front names stand clear of the notice
+  fire.aside = z < 0 ? 0.5 : x < 0 ? 0.78 : 0.22; // the front names stand clear of the notice
 });
 document.addEventListener("tribunal:seat", ({ detail }) => {
   const fire = fires.find((f) => f.role === detail.role);
@@ -745,10 +754,15 @@ document.addEventListener("tribunal:seat", ({ detail }) => {
   fire.goal = HEAT[detail.status] ?? HEAT.waiting;
   fire.smoking = detail.status === "failed" ? 1 : 0;
   if (detail.status === "ok") fire.flare = 1;
-  if (STILL.matches) still();
+  if (calm()) still();
 });
 addEventListener("resize", resize);
-addEventListener("scroll", () => { if (STILL.matches) still(); }, { passive: true });
+let settle = 0;
+addEventListener("scroll", () => {
+  if (!calm()) return;
+  clearTimeout(settle);
+  settle = setTimeout(still, 120); // redraw once the reader stops, not all the way down
+}, { passive: true });
 addEventListener("pointermove", (e) => {
   if (e.pointerType === "touch") return;
   pointer.x = (e.clientX / innerWidth) * 2 - 1;
